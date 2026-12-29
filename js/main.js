@@ -1,6 +1,6 @@
 /**
  * Application entry point for Dynamo Quadrupole.
- * Connects DOM overlays/HUD, input controller, simulation loop, and renderer.
+ * Connects DOM overlays/HUD, modals, settings, input controller, simulation, and renderer.
  */
 (function bootstrap() {
   const canvas = document.getElementById("gameCanvas");
@@ -15,15 +15,39 @@
     muteBtn: document.getElementById("muteBtn"),
     pauseBtn: document.getElementById("pauseBtn"),
 
+    // Home Screen
     titleScreen: document.getElementById("titleScreen"),
     titleBest: document.getElementById("titleBest"),
     startBtn: document.getElementById("startBtn"),
+    instructionsBtn: document.getElementById("instructionsBtn"),
+    settingsBtn: document.getElementById("settingsBtn"),
 
+    // Instructions Modal
+    instructionsScreen: document.getElementById("instructionsScreen"),
+    closeInstructionsBtn: document.getElementById("closeInstructionsBtn"),
+    instructionsBackBtn: document.getElementById("instructionsBackBtn"),
+
+    // Settings Modal
+    settingsScreen: document.getElementById("settingsScreen"),
+    closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+    settingsDoneBtn: document.getElementById("settingsDoneBtn"),
+    settingSound: document.getElementById("settingSound"),
+    settingShake: document.getElementById("settingShake"),
+    modeBothBtn: document.getElementById("modeBothBtn"),
+    modeKeyboardBtn: document.getElementById("modeKeyboardBtn"),
+    settingSensitivity: document.getElementById("settingSensitivity"),
+    sensitivityValue: document.getElementById("sensitivityValue"),
+    settingsBestValue: document.getElementById("settingsBestValue"),
+    resetBestBtn: document.getElementById("resetBestBtn"),
+
+    // Pause Overlay
     pauseScreen: document.getElementById("pauseScreen"),
     resumeBtn: document.getElementById("resumeBtn"),
+    pauseSettingsBtn: document.getElementById("pauseSettingsBtn"),
     restartBtn: document.getElementById("restartBtn"),
     menuBtn: document.getElementById("menuBtn"),
 
+    // Game Over Overlay
     gameOverScreen: document.getElementById("gameOverScreen"),
     finalScore: document.getElementById("finalScore"),
     finalBest: document.getElementById("finalBest"),
@@ -31,17 +55,55 @@
     overMenuBtn: document.getElementById("overMenuBtn")
   };
 
+  DQ.settings = DQ.loadSettings();
   let state = DQ.createInitialState();
+  let activeModal = null; // null | "instructions" | "settings"
+  let resetConfirmTimer = null;
   let lastTime = 0;
+
+  function applySettings() {
+    DQ.Audio.setEnabled(DQ.settings.soundEnabled);
+    DQ.Input.setPointerAimAllowed(DQ.settings.controlMode === "both");
+    syncSettingsUi();
+    syncHud();
+  }
+
+  function updateSetting(patch) {
+    DQ.settings = { ...DQ.settings, ...patch };
+    DQ.saveSettings(DQ.settings);
+    applySettings();
+  }
+
+  function syncSettingsUi() {
+    ui.settingSound.checked = DQ.settings.soundEnabled;
+    ui.settingShake.checked = DQ.settings.screenShake;
+    ui.modeBothBtn.classList.toggle("active", DQ.settings.controlMode === "both");
+    ui.modeKeyboardBtn.classList.toggle("active", DQ.settings.controlMode === "keyboard");
+    ui.settingSensitivity.value = String(DQ.settings.rotateSensitivity);
+    ui.sensitivityValue.textContent = DQ.settings.rotateSensitivity.toFixed(1) + "\u00d7";
+    ui.settingsBestValue.textContent = state.bestScore;
+  }
+
+  function clearResetConfirm() {
+    if (resetConfirmTimer) {
+      clearTimeout(resetConfirmTimer);
+      resetConfirmTimer = null;
+    }
+    ui.resetBestBtn.classList.remove("confirming");
+    ui.resetBestBtn.textContent = "RESET";
+  }
 
   function syncOverlays() {
     const mode = state.mode;
-    ui.titleScreen.classList.toggle("hidden", mode !== DQ.MODES.TITLE);
-    ui.pauseScreen.classList.toggle("hidden", mode !== DQ.MODES.PAUSED);
+    ui.titleScreen.classList.toggle("hidden", mode !== DQ.MODES.TITLE || activeModal !== null);
+    ui.instructionsScreen.classList.toggle("hidden", activeModal !== "instructions");
+    ui.settingsScreen.classList.toggle("hidden", activeModal !== "settings");
+    ui.pauseScreen.classList.toggle("hidden", mode !== DQ.MODES.PAUSED || activeModal !== null);
     ui.gameOverScreen.classList.toggle("hidden", mode !== DQ.MODES.GAME_OVER);
     ui.hud.classList.toggle("hidden", mode === DQ.MODES.TITLE);
 
     ui.titleBest.textContent = state.bestScore;
+    ui.settingsBestValue.textContent = state.bestScore;
     ui.finalScore.textContent = state.score;
     ui.finalBest.textContent = state.bestScore;
   }
@@ -58,9 +120,29 @@
     ui.muteBtn.textContent = DQ.Audio.isEnabled() ? "SFX ON" : "SFX OFF";
   }
 
+  function openModal(modalName) {
+    DQ.Audio.unlock();
+    DQ.Audio.click();
+    activeModal = modalName;
+    clearResetConfirm();
+    syncSettingsUi();
+    syncOverlays();
+  }
+
+  function closeModal() {
+    if (!activeModal) return;
+    DQ.Audio.click();
+    activeModal = null;
+    clearResetConfirm();
+    DQ.Input.clearActions();
+    syncOverlays();
+  }
+
   function startGame() {
     DQ.Audio.unlock();
     DQ.Audio.click();
+    activeModal = null;
+    clearResetConfirm();
     state = DQ.createInitialState(state.bestScore);
     state.mode = DQ.MODES.PLAYING;
     DQ.Input.clearActions();
@@ -69,6 +151,10 @@
   }
 
   function togglePause() {
+    if (activeModal) {
+      closeModal();
+      return;
+    }
     if (state.mode === DQ.MODES.PLAYING) {
       state.mode = DQ.MODES.PAUSED;
       DQ.Audio.click();
@@ -82,6 +168,8 @@
 
   function returnToMenu() {
     DQ.Audio.click();
+    activeModal = null;
+    clearResetConfirm();
     state = DQ.createInitialState(state.bestScore);
     state.mode = DQ.MODES.TITLE;
     DQ.Input.clearActions();
@@ -90,15 +178,42 @@
   }
 
   function toggleAudio() {
-    DQ.Audio.toggle();
+    updateSetting({ soundEnabled: !DQ.settings.soundEnabled });
+  }
+
+  function handleResetBest() {
+    if (!ui.resetBestBtn.classList.contains("confirming")) {
+      ui.resetBestBtn.classList.add("confirming");
+      ui.resetBestBtn.textContent = "CONFIRM?";
+      resetConfirmTimer = setTimeout(clearResetConfirm, 3000);
+      return;
+    }
+    state.bestScore = 0;
+    DQ.saveBestScore(0);
+    clearResetConfirm();
+    DQ.Audio.click();
+    syncOverlays();
     syncHud();
+  }
+
+  function onGlobalKeyDown(event) {
+    if (event.code === "Escape" && activeModal) {
+      event.preventDefault();
+      DQ.Input.consumePause();
+      closeModal();
+      return;
+    }
+    if (event.code === "Enter" && state.mode === DQ.MODES.TITLE && !activeModal) {
+      event.preventDefault();
+      startGame();
+    }
   }
 
   function frame(timestamp) {
     if (!lastTime) lastTime = timestamp;
     const rawDt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
-    const dt = Math.min(rawDt, 0.05); // Clamp dt to keep physics stable across tab switches.
+    const dt = Math.min(rawDt, 0.05);
 
     if (DQ.Input.consumeMute()) {
       toggleAudio();
@@ -126,19 +241,59 @@
     requestAnimationFrame(frame);
   }
 
-  // Bind UI controls
+  // Bind Home Screen buttons
   ui.startBtn.addEventListener("click", startGame);
+  ui.instructionsBtn.addEventListener("click", () => openModal("instructions"));
+  ui.settingsBtn.addEventListener("click", () => openModal("settings"));
+
+  // Bind Instructions modal
+  ui.closeInstructionsBtn.addEventListener("click", closeModal);
+  ui.instructionsBackBtn.addEventListener("click", closeModal);
+  ui.instructionsScreen.addEventListener("click", (e) => {
+    if (e.target === ui.instructionsScreen) closeModal();
+  });
+
+  // Bind Settings modal
+  ui.closeSettingsBtn.addEventListener("click", closeModal);
+  ui.settingsDoneBtn.addEventListener("click", closeModal);
+  ui.settingsScreen.addEventListener("click", (e) => {
+    if (e.target === ui.settingsScreen) closeModal();
+  });
+  ui.settingSound.addEventListener("change", (e) => {
+    updateSetting({ soundEnabled: e.target.checked });
+    if (e.target.checked) DQ.Audio.click();
+  });
+  ui.settingShake.addEventListener("change", (e) => {
+    updateSetting({ screenShake: e.target.checked });
+    DQ.Audio.click();
+  });
+  ui.modeBothBtn.addEventListener("click", () => {
+    updateSetting({ controlMode: "both" });
+    DQ.Audio.click();
+  });
+  ui.modeKeyboardBtn.addEventListener("click", () => {
+    updateSetting({ controlMode: "keyboard" });
+    DQ.Audio.click();
+  });
+  ui.settingSensitivity.addEventListener("input", (e) => {
+    updateSetting({ rotateSensitivity: parseFloat(e.target.value) });
+  });
+  ui.resetBestBtn.addEventListener("click", handleResetBest);
+
+  // Bind HUD, Pause & Game Over controls
   ui.resumeBtn.addEventListener("click", togglePause);
+  ui.pauseSettingsBtn.addEventListener("click", () => openModal("settings"));
   ui.restartBtn.addEventListener("click", startGame);
   ui.menuBtn.addEventListener("click", returnToMenu);
   ui.retryBtn.addEventListener("click", startGame);
   ui.overMenuBtn.addEventListener("click", returnToMenu);
   ui.pauseBtn.addEventListener("click", togglePause);
   ui.muteBtn.addEventListener("click", toggleAudio);
+  window.addEventListener("keydown", onGlobalKeyDown);
 
-  // Initialize input, UI, and main loop
+  // Initialize input, settings, UI, and main loop
   DQ.Input.init(canvas);
+  applySettings();
   syncOverlays();
-  syncHud();
   requestAnimationFrame(frame);
 })();
