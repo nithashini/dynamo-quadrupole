@@ -1,11 +1,12 @@
 window.DQ = window.DQ || {};
 
 /**
- * Unified keyboard & pointer input controller.
- * Separates raw browser events from game loop logic.
+ * Unified keyboard, mouse, and touch input controller.
+ * Uses DQ.Renderer.screenToWorld so aiming is accurate across any screen size or orientation.
  */
 DQ.Input = (function createInput() {
   const keys = new Set();
+  const touchHold = { left: false, right: false };
   let flipQueued = false;
   let pauseQueued = false;
   let muteQueued = false;
@@ -16,12 +17,16 @@ DQ.Input = (function createInput() {
 
   function updatePointerAngle(event) {
     if (!boundCanvas || !pointerAimAllowed) return;
-    const rect = boundCanvas.getBoundingClientRect();
-    const scaleX = DQ.CONFIG.WORLD_WIDTH / rect.width;
-    const scaleY = DQ.CONFIG.WORLD_HEIGHT / rect.height;
-    const x = (event.clientX - rect.left) * scaleX;
-    const y = (event.clientY - rect.top) * scaleY;
-    pointerAngle = Math.atan2(y - DQ.CONFIG.CENTER_Y, x - DQ.CONFIG.CENTER_X);
+    const world = DQ.Renderer && typeof DQ.Renderer.screenToWorld === "function"
+      ? DQ.Renderer.screenToWorld(boundCanvas, event.clientX, event.clientY)
+      : (() => {
+        const rect = boundCanvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - rect.left) * (DQ.CONFIG.WORLD_WIDTH / rect.width),
+          y: (event.clientY - rect.top) * (DQ.CONFIG.WORLD_HEIGHT / rect.height)
+        };
+      })();
+    pointerAngle = Math.atan2(world.y - DQ.CONFIG.CENTER_Y, world.x - DQ.CONFIG.CENTER_X);
     usePointerAim = true;
   }
 
@@ -60,27 +65,66 @@ DQ.Input = (function createInput() {
 
   function onPointerDown(event) {
     if (event.target !== boundCanvas) return;
+    if (event.pointerType === "touch") {
+      event.preventDefault();
+    }
     updatePointerAngle(event);
     flipQueued = true;
   }
 
   function onBlur() {
     keys.clear();
+    touchHold.left = false;
+    touchHold.right = false;
+  }
+
+  function bindHoldButton(button, dir) {
+    if (!button) return;
+    const press = (e) => {
+      e.preventDefault();
+      usePointerAim = false;
+      touchHold[dir] = true;
+      button.classList.add("pressed");
+    };
+    const release = () => {
+      touchHold[dir] = false;
+      button.classList.remove("pressed");
+    };
+    button.addEventListener("pointerdown", press);
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("pointerleave", release);
   }
 
   return {
-    init(canvas) {
+    init(canvas, touchButtons) {
       boundCanvas = canvas;
       window.addEventListener("keydown", onKeyDown, { passive: false });
       window.addEventListener("keyup", onKeyUp);
       window.addEventListener("blur", onBlur);
-      canvas.addEventListener("pointermove", onPointerMove);
+      canvas.addEventListener("pointermove", onPointerMove, { passive: true });
       canvas.addEventListener("pointerdown", onPointerDown);
+
+      if (touchButtons) {
+        bindHoldButton(touchButtons.left, "left");
+        bindHoldButton(touchButtons.right, "right");
+        if (touchButtons.flip) {
+          touchButtons.flip.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            flipQueued = true;
+            touchButtons.flip.classList.add("pressed");
+          });
+          const releaseFlip = () => touchButtons.flip.classList.remove("pressed");
+          touchButtons.flip.addEventListener("pointerup", releaseFlip);
+          touchButtons.flip.addEventListener("pointercancel", releaseFlip);
+          touchButtons.flip.addEventListener("pointerleave", releaseFlip);
+        }
+      }
     },
 
     getRotateAxis() {
-      const left = keys.has("KeyA") || keys.has("ArrowLeft");
-      const right = keys.has("KeyD") || keys.has("ArrowRight");
+      const left = keys.has("KeyA") || keys.has("ArrowLeft") || touchHold.left;
+      const right = keys.has("KeyD") || keys.has("ArrowRight") || touchHold.right;
       return (right ? 1 : 0) - (left ? 1 : 0);
     },
 
@@ -117,6 +161,8 @@ DQ.Input = (function createInput() {
     clearActions() {
       flipQueued = false;
       pauseQueued = false;
+      touchHold.left = false;
+      touchHold.right = false;
     }
   };
 })();

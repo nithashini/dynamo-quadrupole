@@ -15,6 +15,12 @@
     muteBtn: document.getElementById("muteBtn"),
     pauseBtn: document.getElementById("pauseBtn"),
 
+    // Touch Controls (visible on touch devices during active play)
+    touchControls: document.getElementById("touchControls"),
+    touchLeftBtn: document.getElementById("touchLeftBtn"),
+    touchFlipBtn: document.getElementById("touchFlipBtn"),
+    touchRightBtn: document.getElementById("touchRightBtn"),
+
     // Home Screen
     titleScreen: document.getElementById("titleScreen"),
     titleBest: document.getElementById("titleBest"),
@@ -101,6 +107,7 @@
     ui.pauseScreen.classList.toggle("hidden", mode !== DQ.MODES.PAUSED || activeModal !== null);
     ui.gameOverScreen.classList.toggle("hidden", mode !== DQ.MODES.GAME_OVER);
     ui.hud.classList.toggle("hidden", mode === DQ.MODES.TITLE);
+    ui.touchControls.classList.toggle("hidden", mode !== DQ.MODES.PLAYING || activeModal !== null);
 
     ui.titleBest.textContent = state.bestScore;
     ui.settingsBestValue.textContent = state.bestScore;
@@ -291,9 +298,25 @@
   ui.muteBtn.addEventListener("click", toggleAudio);
   window.addEventListener("keydown", onGlobalKeyDown);
 
-  // Initialize input, settings, UI, and main loop
-  DQ.Input.init(canvas);
+  function handleResize() {
+    DQ.Renderer.render(canvas, state);
+  }
+
+  // Initialize input, settings, UI, responsive resize observers, and main loop
+  DQ.Input.init(canvas, {
+    left: ui.touchLeftBtn,
+    flip: ui.touchFlipBtn,
+    right: ui.touchRightBtn
+  });
+  window.addEventListener("resize", handleResize);
+  window.addEventListener("orientationchange", handleResize);
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(handleResize);
+    observer.observe(canvas);
+  }
+
   applySettings();
   syncOverlays();
+  handleResize();
   requestAnimationFrame(frame);
 })();

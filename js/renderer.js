@@ -1,59 +1,134 @@
 window.DQ = window.DQ || {};
 
 /**
- * Canvas 2D renderer for Dynamo Quadrupole.
- * Scales cleanly to the logical 900x700 coordinate space with HiDPI support.
+ * Responsive HiDPI Canvas 2D renderer for Dynamo Quadrupole.
+ * Fills 100% of any viewport (mobile portrait, tablet, desktop ultrawide)
+ * with a seamless background and uniformly scaled circular playfield.
  */
 DQ.Renderer = (function createRenderer() {
   const cfg = DQ.CONFIG;
+  let lastViewport = {
+    cssWidth: cfg.WORLD_WIDTH,
+    cssHeight: cfg.WORLD_HEIGHT,
+    dpr: 1,
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+    isPortrait: false
+  };
+
+  /**
+   * Computes the current CSS viewport size, uniform arena scale, and centering offset.
+   * Portrait screens fit the circular playfield tightly so mobile stays large and readable.
+   */
+  function getViewport(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const cssWidth = Math.max(1, Math.round(rect.width || canvas.clientWidth || cfg.WORLD_WIDTH));
+    const cssHeight = Math.max(1, Math.round(rect.height || canvas.clientHeight || cfg.WORLD_HEIGHT));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isPortrait = cssHeight > cssWidth;
+
+    // Logical safe bounds that keep the ring, poles, and HUD/touch zones clear.
+    const safeW = isPortrait ? 680 : cfg.WORLD_WIDTH;
+    const safeH = isPortrait ? 800 : cfg.WORLD_HEIGHT;
+    const scale = Math.min(cssWidth / safeW, cssHeight / safeH);
+
+    // Center the arena center (CENTER_X, CENTER_Y) inside the viewport.
+    // On portrait phones, nudge slightly upward to leave comfortable thumb space below.
+    const targetCenterY = isPortrait ? cssHeight * 0.48 : cssHeight * 0.52;
+    const offsetX = cssWidth * 0.5 - cfg.CENTER_X * scale;
+    const offsetY = targetCenterY - cfg.CENTER_Y * scale;
+
+    lastViewport = {
+      cssWidth,
+      cssHeight,
+      dpr,
+      scale,
+      offsetX,
+      offsetY,
+      isPortrait
+    };
+    return lastViewport;
+  }
 
   function resizeCanvas(canvas) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(cfg.WORLD_WIDTH * dpr);
-    const targetH = Math.round(cfg.WORLD_HEIGHT * dpr);
+    const vp = getViewport(canvas);
+    const targetW = Math.round(vp.cssWidth * vp.dpr);
+    const targetH = Math.round(vp.cssHeight * vp.dpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
     }
-    return dpr;
+    return vp;
   }
 
-  function drawBackground(ctx, state) {
+  /**
+   * Converts a viewport clientX/clientY coordinate into logical world coordinates.
+   */
+  function screenToWorld(canvas, clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const vp = lastViewport;
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    return {
+      x: (sx - vp.offsetX) / vp.scale,
+      y: (sy - vp.offsetY) / vp.scale
+    };
+  }
+
+  function drawFullScreenBackdrop(ctx, vp, state) {
+    const { cssWidth, cssHeight, scale, offsetX, offsetY } = vp;
+    const cx = offsetX + cfg.CENTER_X * scale;
+    const cy = offsetY + cfg.CENTER_Y * scale;
+
+    // Seamless full-bleed base fill
     ctx.fillStyle = cfg.COLORS.bg;
-    ctx.fillRect(0, 0, cfg.WORLD_WIDTH, cfg.WORLD_HEIGHT);
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
 
-    // Soft radial reactor glow behind the core
-    const bgGlow = ctx.createRadialGradient(
-      cfg.CENTER_X, cfg.CENTER_Y, 20,
-      cfg.CENTER_X, cfg.CENTER_Y, cfg.RING_RADIUS + 140
-    );
+    // Soft radial reactor glow aligned with the world core
+    const maxGlowR = Math.max(cssWidth, cssHeight) * 0.62;
+    const bgGlow = ctx.createRadialGradient(cx, cy, 12 * scale, cx, cy, maxGlowR);
     const coreTint = state.polaritySign > 0
-      ? "rgba(56, 189, 248, 0.11)"
-      : "rgba(251, 113, 133, 0.11)";
+      ? "rgba(56, 189, 248, 0.13)"
+      : "rgba(251, 113, 133, 0.13)";
     bgGlow.addColorStop(0, coreTint);
-    bgGlow.addColorStop(0.55, "rgba(15, 23, 42, 0.25)");
-    bgGlow.addColorStop(1, "rgba(8, 13, 24, 0)");
+    bgGlow.addColorStop(0.45, "rgba(15, 23, 42, 0.28)");
+    bgGlow.addColorStop(1, "rgba(6, 10, 19, 0)");
     ctx.fillStyle = bgGlow;
-    ctx.fillRect(0, 0, cfg.WORLD_WIDTH, cfg.WORLD_HEIGHT);
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
 
-    // Subtle blueprint grid
+    // World-locked blueprint grid spanning edge to edge
+    const step = Math.max(24, 45 * scale);
+    const startX = ((cx % step) + step) % step;
+    const startY = ((cy % step) + step) % step;
+
     ctx.strokeStyle = cfg.COLORS.grid;
     ctx.lineWidth = 1;
-    const step = 45;
     ctx.beginPath();
-    for (let x = 0; x <= cfg.WORLD_WIDTH; x += step) {
+    for (let x = startX; x <= cssWidth; x += step) {
       ctx.moveTo(x, 0);
-      ctx.lineTo(x, cfg.WORLD_HEIGHT);
+      ctx.lineTo(x, cssHeight);
     }
-    for (let y = 0; y <= cfg.WORLD_HEIGHT; y += step) {
+    for (let y = startY; y <= cssHeight; y += step) {
       ctx.moveTo(0, y);
-      ctx.lineTo(cfg.WORLD_WIDTH, y);
+      ctx.lineTo(cssWidth, y);
     }
     ctx.stroke();
 
-    // Outer dashed boundary reference ring
+    // Subtle edge vignette for depth on wide desktop and tall mobile displays
+    const vig = ctx.createRadialGradient(
+      cssWidth * 0.5, cssHeight * 0.5, Math.min(cssWidth, cssHeight) * 0.34,
+      cssWidth * 0.5, cssHeight * 0.5, Math.hypot(cssWidth, cssHeight) * 0.62
+    );
+    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vig.addColorStop(1, "rgba(3, 6, 12, 0.52)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+  }
+
+  function drawArenaBoundary(ctx) {
     ctx.save();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
     ctx.setLineDash([6, 10]);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -282,20 +357,27 @@ DQ.Renderer = (function createRenderer() {
 
   function render(canvas, state) {
     const ctx = canvas.getContext("2d");
-    const dpr = resizeCanvas(canvas);
+    const vp = resizeCanvas(canvas);
     const poles = DQ.Engine.getPoles(state);
 
     ctx.save();
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
 
-    // Apply subtle impact screen shake
+    // 1. Full-viewport background (seamless across any aspect ratio)
+    drawFullScreenBackdrop(ctx, vp, state);
+
+    // 2. Transform into centered virtual world coordinates
+    ctx.translate(vp.offsetX, vp.offsetY);
+    ctx.scale(vp.scale, vp.scale);
+
+    // Subtle impact screen shake in world units
     if (state.shakeTime > 0) {
       const sx = (Math.random() - 0.5) * 2 * state.shakePower;
       const sy = (Math.random() - 0.5) * 2 * state.shakePower;
       ctx.translate(sx, sy);
     }
 
-    drawBackground(ctx, state);
+    drawArenaBoundary(ctx);
     drawFieldArcs(ctx, poles, state);
     drawRing(ctx, poles, state);
     drawCore(ctx, state);
@@ -307,5 +389,10 @@ DQ.Renderer = (function createRenderer() {
     ctx.restore();
   }
 
-  return { render };
+  return {
+    getViewport,
+    resizeCanvas,
+    screenToWorld,
+    render
+  };
 })();

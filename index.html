@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#060a13" />
   <title>Dynamo Quadrupole</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -47,6 +48,23 @@
           </button>
         </div>
       </header>
+
+      <!-- Mobile / Tablet Touch Controls (shown on touch devices while playing) -->
+      <div id="touchControls" class="touch-controls hidden" aria-label="Touch Controls">
+        <button id="touchLeftBtn" class="touch-btn" type="button" aria-label="Rotate counter-clockwise">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <button id="touchFlipBtn" class="touch-btn touch-btn-flip" type="button" aria-label="Flip polarity">
+          FLIP
+        </button>
+        <button id="touchRightBtn" class="touch-btn" type="button" aria-label="Rotate clockwise">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
 
       <!-- Home / Title Screen Overlay -->
       <section id="titleScreen" class="overlay home-overlay" aria-label="Home Screen">
