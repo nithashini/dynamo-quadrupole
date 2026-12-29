@@ -228,6 +228,16 @@ DQ.Renderer = (function createRenderer() {
     ctx.arc(cfg.CENTER_X, cfg.CENTER_Y, r + 9, spin + Math.PI, spin + Math.PI * 1.7);
     ctx.stroke();
 
+    // Expanding magnetic harmonic pulse wave
+    const waveCycle = (state.ambientPhase * 0.55) % 1;
+    ctx.strokeStyle = state.polaritySign > 0 ? cfg.COLORS.north : cfg.COLORS.south;
+    ctx.globalAlpha = (1 - waveCycle) * 0.28;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cfg.CENTER_X, cfg.CENTER_Y, r + 14 + waveCycle * 95, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
     // Inner emblem
     ctx.fillStyle = "#081224";
     ctx.font = "800 13px 'Segoe UI', system-ui, sans-serif";

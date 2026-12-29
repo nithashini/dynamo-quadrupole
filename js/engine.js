@@ -199,6 +199,23 @@ DQ.Engine = (function createEngine() {
       life,
       maxLife: life
     });
+
+    // Ambient magnetic plasma motes drifting around the chamber
+    if (Math.random() < 0.35) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 80 + Math.random() * 200;
+      const moteColor = state.polaritySign > 0 ? cfg.COLORS.north : cfg.COLORS.south;
+      state.particles.push({
+        x: cfg.CENTER_X + Math.cos(a) * r,
+        y: cfg.CENTER_Y + Math.sin(a) * r,
+        vx: -Math.sin(a) * 18,
+        vy: Math.cos(a) * 18 - 10,
+        radius: 1.4 + Math.random() * 1.8,
+        color: moteColor,
+        life: 0.9,
+        maxLife: 0.9
+      });
+    }
   }
 
   function updateIdle(state, dt) {
