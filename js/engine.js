@@ -103,6 +103,9 @@ DQ.Engine = (function createEngine() {
       DQ.Audio.score(state.combo + 3);
     } else if (res.levelCompleted) {
       state.mode = DQ.MODES.LEVEL_COMPLETE;
+      if (DQ.Progression) {
+        DQ.Progression.computeLevelCompletion(state);
+      }
       addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.gold, 34, 95, 290);
       DQ.Audio.score(10);
     }
@@ -271,6 +274,9 @@ DQ.Engine = (function createEngine() {
     // 2b. Update flywheel angular energy, coils, resonance state & guided level objectives.
     if (DQ.Flywheel && state.flywheel) {
       const fwRes = DQ.Flywheel.update(state.flywheel, state, dt);
+      if (DQ.Progression && state.progression && state.flywheel.rpm >= 90) {
+        DQ.Progression.unlock(state.progression, "overdrive");
+      }
       if (fwRes && fwRes.backspin) {
         addFloatingText(state, cfg.CENTER_X, cfg.CENTER_Y - 96, "BACKSPIN TORQUE!", cfg.COLORS.hazard);
         addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.hazard, 16, 80, 210);
@@ -365,6 +371,10 @@ DQ.Engine = (function createEngine() {
           if (DQ.Player && state.player) {
             DQ.Player.triggerCharge(state.player, ev.x, ev.y, cfg.COLORS.gold);
           }
+          if (DQ.Progression && state.progression) {
+            DQ.Progression.recordToken(state.progression, isGold ? "gold" : "ico");
+            DQ.Progression.unlock(state.progression, "core_guide");
+          }
           recordLevelEvent(state, "icoCore");
           DQ.Audio.score(state.combo + 2);
         } else if (ev.type === "pole") {
@@ -378,6 +388,9 @@ DQ.Engine = (function createEngine() {
             isGold ? 8 : 3,
             isGold ? "ICO SURGE!" : undefined
           );
+          if (DQ.Progression && state.progression) {
+            DQ.Progression.recordToken(state.progression, isGold ? "gold" : "ico");
+          }
           addParticles(state, ev.x, ev.y, ev.color, isGold ? 18 : 11, 60, 200);
           if (DQ.Flywheel && state.flywheel) {
             DQ.Flywheel.addRpm(state.flywheel, isGold ? 14 : 7);
@@ -481,9 +494,15 @@ DQ.Engine = (function createEngine() {
             awardScore(state, cfg.POLE_MATCH_SCORE, pole.x, pole.y - 16, orbColor, cfg.STABILITY_HEAL);
             addParticles(state, orb.x, orb.y, orbColor, 14, 55, 190);
             state.corePulse = Math.max(state.corePulse, 0.55);
+            if (DQ.Progression && state.progression) {
+              DQ.Progression.recordToken(state.progression, "orb");
+            }
             if (DQ.Flywheel && state.flywheel) {
               const res = DQ.Flywheel.onCoilMatch(state.flywheel, pole.index);
               if (res.quadLocked) {
+                if (DQ.Progression && state.progression) {
+                  DQ.Progression.unlock(state.progression, "quad_lock");
+                }
                 awardScore(state, cfg.QUAD_LOCK_SCORE, cfg.CENTER_X, cfg.CENTER_Y - 58, cfg.COLORS.gold, 10, "QUAD-LOCK!");
                 triggerShake(state, 7, 0.22);
                 state.corePulse = 1;
@@ -526,6 +545,9 @@ DQ.Engine = (function createEngine() {
         }
         if (DQ.Player && state.player) {
           DQ.Player.triggerCharge(state.player, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.gold);
+        }
+        if (DQ.Progression && state.progression) {
+          DQ.Progression.recordToken(state.progression, "orb");
         }
         recordLevelEvent(state, "coreOrb");
         DQ.Audio.score(state.combo + 1);

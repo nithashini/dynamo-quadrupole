@@ -27,6 +27,10 @@
             <span class="hud-label">COMBO</span>
             <span id="comboValue" class="hud-value accent">x1</span>
           </div>
+          <div class="hud-card">
+            <span class="hud-label">TOKENS</span>
+            <span id="tokensValue" class="hud-value">0</span>
+          </div>
         </div>
 
         <div class="hud-center">
@@ -61,6 +65,15 @@
           </button>
         </div>
       </header>
+
+      <!-- Achievement Toast -->
+      <div id="achievementToast" class="achievement-toast hidden" role="status" aria-live="polite">
+        <span class="ach-badge">ACHIEVEMENT</span>
+        <div class="ach-text">
+          <strong id="achTitle">First Spark</strong>
+          <span id="achDesc">Collect 5 energy tokens</span>
+        </div>
+      </div>
 
       <!-- Guided Level 1 Objective & Checkpoint Banner -->
       <aside id="levelBanner" class="level-banner hidden" aria-live="polite">
@@ -356,12 +369,20 @@
 
           <div class="stats-row">
             <div class="stat-box">
-              <span class="hud-label">SCORE</span>
+              <span class="hud-label">TOTAL SCORE</span>
               <span id="clearScore" class="stat-value">0</span>
             </div>
             <div class="stat-box">
+              <span class="hud-label">TOKENS / BONUS</span>
+              <span id="clearBonus" class="stat-value accent">+0</span>
+            </div>
+            <div class="stat-box">
               <span class="hud-label">STABILITY</span>
-              <span id="clearStability" class="stat-value accent">100%</span>
+              <span id="clearStability" class="stat-value">100%</span>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label">ACHIEVEMENTS</span>
+              <span id="clearAchievements" class="stat-value accent">0 / 5</span>
             </div>
           </div>
 
@@ -402,6 +423,7 @@
 
   <!-- Game Scripts (ordered dependencies, works over file:// and HTTP) -->
   <script defer src="js/config.js"></script>
+  <script defer src="js/progression.js"></script>
   <script defer src="js/levels.js"></script>
   <script defer src="js/collision.js"></script>
   <script defer src="js/state.js"></script>

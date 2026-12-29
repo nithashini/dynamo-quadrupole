@@ -10,6 +10,7 @@
     scoreValue: document.getElementById("scoreValue"),
     bestValue: document.getElementById("bestValue"),
     comboValue: document.getElementById("comboValue"),
+    tokensValue: document.getElementById("tokensValue"),
     stabilityText: document.getElementById("stabilityText"),
     stabilityFill: document.getElementById("stabilityFill"),
     flywheelTier: document.getElementById("flywheelTier"),
@@ -81,8 +82,14 @@
 
     levelCompleteScreen: document.getElementById("levelCompleteScreen"),
     clearScore: document.getElementById("clearScore"),
+    clearBonus: document.getElementById("clearBonus"),
     clearStability: document.getElementById("clearStability"),
+    clearAchievements: document.getElementById("clearAchievements"),
     continueEndlessBtn: document.getElementById("continueEndlessBtn"),
+
+    achievementToast: document.getElementById("achievementToast"),
+    achTitle: document.getElementById("achTitle"),
+    achDesc: document.getElementById("achDesc"),
     replayGuideBtn: document.getElementById("replayGuideBtn"),
     clearMenuBtn: document.getElementById("clearMenuBtn"),
 
@@ -99,6 +106,7 @@
   let state = DQ.createInitialState();
   let activeModal = null; // null | "instructions" | "settings"
   let resetConfirmTimer = null;
+  let toastTimer = null;
   let lastTime = 0;
 
   function applySettings() {
@@ -155,6 +163,10 @@
     ui.finalBest.textContent = state.bestScore;
     ui.clearScore.textContent = state.score;
     ui.clearStability.textContent = Math.max(0, Math.round((state.stability / DQ.CONFIG.MAX_STABILITY) * 100)) + "%";
+    if (state.progression) {
+      ui.clearBonus.textContent = "+" + state.progression.levelBonus.total;
+      ui.clearAchievements.textContent = state.progression.unlocked.length + " / " + DQ.Progression.ACHIEVEMENTS.length;
+    }
     const canRetryCheckpoint = Boolean(state.level && state.level.active && state.level.checkpointIndex > 0);
     ui.retryCheckpointBtn.classList.toggle("hidden", !canRetryCheckpoint);
   }
@@ -163,6 +175,18 @@
     ui.scoreValue.textContent = state.score;
     ui.bestValue.textContent = state.bestScore;
     ui.comboValue.textContent = "x" + state.combo;
+    ui.tokensValue.textContent = state.progression ? state.progression.tokens.total : 0;
+
+    if (state.progression && state.progression.toastQueue.length > 0 && !toastTimer) {
+      const ach = state.progression.toastQueue.shift();
+      ui.achTitle.textContent = ach.title;
+      ui.achDesc.textContent = ach.desc;
+      ui.achievementToast.classList.remove("hidden");
+      toastTimer = setTimeout(() => {
+        ui.achievementToast.classList.add("hidden");
+        toastTimer = null;
+      }, 2800);
+    }
 
     const pct = Math.max(0, Math.round((state.stability / DQ.CONFIG.MAX_STABILITY) * 100));
     ui.stabilityText.textContent = pct + "%";

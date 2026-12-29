@@ -104,6 +104,9 @@ DQ.createInitialState = function createInitialState(bestScore, opts) {
     // Dynamic hazards (moving platforms, danger zones, orbiting obstacles)
     hazards: DQ.Hazards ? DQ.Hazards.create() : null,
 
+    // Points, collected tokens, achievements & level completion bonuses
+    progression: DQ.Progression ? DQ.Progression.create() : null,
+
     // Spawner & active entities
     spawnTimer: 0.6,
     orbs: [],
