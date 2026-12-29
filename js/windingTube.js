@@ -294,6 +294,13 @@ DQ.WindingTube = (function createWindingTubeModule() {
           ico.vx += (dx / dist) * force * dt;
           ico.vy += (dy / dist) * force * dt;
 
+          // Tangential Lorentz swirl for curved orbital ion-routing
+          if (ico.polarity !== 0) {
+            const swirl = pole.polarity * ico.polarity * 95 * (0.35 + rpmNorm) * falloff;
+            ico.vx += (-dy / dist) * swirl * dt;
+            ico.vy += (dx / dist) * swirl * dt;
+          }
+
           ico.activeLinks.push({
             x: pole.x,
             y: pole.y,
@@ -370,14 +377,18 @@ DQ.WindingTube = (function createWindingTubeModule() {
         }
       }
 
+      if (ico.gateCooldown > 0) ico.gateCooldown = Math.max(0, ico.gateCooldown - dt);
       if (DQ.Hazards && gameState.hazards) {
-        const hBody = { x: ico.x, y: ico.y, vx: ico.vx, vy: ico.vy, radius: ico.size };
+        const hBody = { x: ico.x, y: ico.y, vx: ico.vx, vy: ico.vy, radius: ico.size, polarity: ico.polarity, gateCooldown: ico.gateCooldown || 0 };
         const hHits = DQ.Hazards.resolveCollisions(gameState.hazards, gameState, hBody, prevX, prevY);
         if (hHits.length > 0) {
           ico.x = hBody.x;
           ico.y = hBody.y;
           ico.vx = hBody.vx;
           ico.vy = hBody.vy;
+          ico.polarity = hBody.polarity;
+          if (ico.kind !== "gold") ico.kind = ico.polarity > 0 ? "north" : "south";
+          ico.gateCooldown = hBody.gateCooldown;
           events.push({
             type: "bounce",
             x: hHits[0].x,

@@ -414,6 +414,11 @@ DQ.Engine = (function createEngine() {
           const accel = sign * cfg.POLE_FORCE_STRENGTH * fieldBoost * falloff * falloff;
           orb.vx += (dx / dist) * accel * dt;
           orb.vy += (dy / dist) * accel * dt;
+
+          // Tangential Lorentz swirl force (curves ion trajectories around poles at higher RPM)
+          const swirl = pole.polarity * orb.polarity * 115 * rpmNorm * falloff;
+          orb.vx += (-dy / dist) * swirl * dt;
+          orb.vy += (dx / dist) * swirl * dt;
         }
       }
 
@@ -449,6 +454,7 @@ DQ.Engine = (function createEngine() {
           DQ.Audio.deflect();
         }
       }
+      if (orb.gateCooldown > 0) orb.gateCooldown = Math.max(0, orb.gateCooldown - dt);
       if (DQ.Hazards && state.hazards) {
         const hHits = DQ.Hazards.resolveCollisions(state.hazards, state, orb, prevX, prevY);
         for (let hh = 0; hh < hHits.length; hh += 1) {

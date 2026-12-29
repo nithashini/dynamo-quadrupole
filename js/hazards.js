@@ -78,6 +78,10 @@ DQ.Hazards = (function createHazardsModule() {
           r: 17
         }
       ],
+      inverterGates: [
+        { id: "gate-top", x: cx, y: cy - 178, r: 22 },
+        { id: "gate-bot", x: cx, y: cy + 178, r: 22 }
+      ],
       playerDamageCooldown: 0
     };
   }
@@ -164,6 +168,20 @@ DQ.Hazards = (function createHazardsModule() {
       if (hit) {
         DQ.Collision.resolveStatic(body, hit, 1.05, 55);
         hits.push({ target: "orbitObstacle", x: hit.x, y: hit.y });
+      }
+    }
+
+    // Polarity-Inverter Gates (flip orb/ico polarity on pass-through)
+    if (hazards.inverterGates && (!body.gateCooldown || body.gateCooldown <= 0)) {
+      for (let i = 0; i < hazards.inverterGates.length; i += 1) {
+        const g = hazards.inverterGates[i];
+        const hit = DQ.Collision.circleVsCircle(body.x, body.y, body.radius, g.x, g.y, g.r);
+        if (hit && typeof body.polarity === "number" && body.polarity !== 0) {
+          body.polarity *= -1;
+          body.gateCooldown = 0.7;
+          hits.push({ target: "inverterGate", x: g.x, y: g.y });
+          break;
+        }
       }
     }
 
@@ -261,6 +279,27 @@ DQ.Hazards = (function createHazardsModule() {
       ctx.arc(0, 0, 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    // 4. Polarity-Inverter Gates
+    if (hazards.inverterGates) {
+      for (let i = 0; i < hazards.inverterGates.length; i += 1) {
+        const g = hazards.inverterGates[i];
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.strokeStyle = "#c084fc";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, g.r, hazards.phase * 2, hazards.phase * 2 + Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#e9d5ff";
+        ctx.font = "800 8px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("N\u2194S", 0, 0);
+        ctx.restore();
+      }
     }
 
     ctx.restore();
