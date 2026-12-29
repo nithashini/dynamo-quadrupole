@@ -330,7 +330,7 @@ DQ.WindingTube = (function createWindingTubeModule() {
       // Exact anti-tunneling collision detection against obstacles & rounded-rect platforms
       if (DQ.Collision && typeof DQ.Collision.resolveEnvironment === "function") {
         const body = { x: ico.x, y: ico.y, vx: ico.vx, vy: ico.vy, radius: ico.size };
-        const hits = DQ.Collision.resolveEnvironment(body, prevX, prevY, 0.96);
+        const hits = DQ.Collision.resolveEnvironment(body, prevX, prevY, 0.96, gameState.level);
         if (hits.length > 0) {
           ico.x = body.x;
           ico.y = body.y;

@@ -405,6 +405,9 @@ DQ.Renderer = (function createRenderer() {
     drawFieldArcs(ctx, poles, state);
     drawRing(ctx, poles, state);
     drawCore(ctx, state);
+    if (DQ.Levels) {
+      DQ.Levels.drawGuideCues(ctx, state);
+    }
     if (DQ.Player && state.player) {
       DQ.Player.draw(ctx, state.player, state);
     }

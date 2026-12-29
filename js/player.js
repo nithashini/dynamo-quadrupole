@@ -236,7 +236,7 @@ DQ.Player = (function createPlayerModule() {
     // Accurate player collision resolution against environment platforms & deflector obstacles
     if (DQ.Collision && typeof DQ.Collision.resolveEnvironment === "function") {
       const col = getCollider(player);
-      const hits = DQ.Collision.resolveEnvironment(col, null, null, 0.25);
+      const hits = DQ.Collision.resolveEnvironment(col, null, null, 0.25, state.level);
       if (hits.length > 0) {
         const dx = col.x - cfg.CENTER_X;
         const dy = col.y - cfg.CENTER_Y;

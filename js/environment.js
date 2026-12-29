@@ -652,10 +652,25 @@ DQ.Environment = (function createEnvironment() {
   function drawObstacles(ctx, state) {
     for (let i = 0; i < OBSTACLES.length; i += 1) {
       const o = OBSTACLES[i];
+      const active = !(DQ.Levels && state && state.level && !DQ.Levels.isObstacleActive(state.level, o.id));
       const pulse = 0.5 + 0.5 * Math.sin(state.ambientPhase * 4 + i * 1.4);
 
       ctx.save();
       ctx.translate(o.x, o.y);
+
+      if (!active) {
+        // Recessed inactive pylon socket during Guided Level 1
+        ctx.fillStyle = "rgba(10, 19, 30, 0.55)";
+        ctx.strokeStyle = "rgba(100, 126, 152, 0.25)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, o.r - 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
 
       // Ground shadow
       ctx.fillStyle = "rgba(0, 0, 0, 0.48)";

@@ -178,13 +178,16 @@ DQ.Collision = (function createCollisionModule() {
    * and generator platforms (rounded rectangles with corner radius 8).
    * Returns an array of { target: "obstacle"|"platform", x, y, nx, ny } impacts.
    */
-  function resolveEnvironment(body, prevX, prevY, restitution) {
+  function resolveEnvironment(body, prevX, prevY, restitution, level) {
     const hits = [];
     if (!DQ.Environment) return hits;
 
     const obstacles = DQ.Environment.OBSTACLES || [];
     for (let i = 0; i < obstacles.length; i += 1) {
       const o = obstacles[i];
+      if (DQ.Levels && level && !DQ.Levels.isObstacleActive(level, o.id)) {
+        continue;
+      }
       const hit = typeof prevX === "number" && typeof prevY === "number"
         ? sweptCircleVsCircle(prevX, prevY, body.x, body.y, body.radius, o.x, o.y, o.r)
         : circleVsCircle(body.x, body.y, body.radius, o.x, o.y, o.r);

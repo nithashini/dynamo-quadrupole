@@ -7,6 +7,7 @@ DQ.MODES = Object.freeze({
   TITLE: "title",
   PLAYING: "playing",
   PAUSED: "paused",
+  LEVEL_COMPLETE: "level_complete",
   GAME_OVER: "game_over"
 });
 
@@ -66,8 +67,9 @@ DQ.saveBestScore = function saveBestScore(score) {
   }
 };
 
-DQ.createInitialState = function createInitialState(bestScore) {
+DQ.createInitialState = function createInitialState(bestScore, opts) {
   const cfg = DQ.CONFIG;
+  const startEndless = Boolean(opts && opts.endless);
   return {
     mode: DQ.MODES.TITLE,
     elapsed: 0,
@@ -75,6 +77,11 @@ DQ.createInitialState = function createInitialState(bestScore) {
     bestScore: typeof bestScore === "number" ? bestScore : DQ.loadBestScore(),
     combo: 1,
     stability: cfg.MAX_STABILITY,
+
+    // Active level / guided onboarding state
+    level: DQ.Levels
+      ? (startEndless ? DQ.Levels.createEndlessMode() : DQ.Levels.createGuidedLevel1())
+      : null,
 
     // Quadrupole ring orientation & polarity (+1 = N/S/N/S, -1 = S/N/S/N)
     ringAngle: -Math.PI / 4,
