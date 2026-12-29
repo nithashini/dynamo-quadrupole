@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamo Quadrupole</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <main class="stage" aria-label="Dynamo Quadrupole Game">
+      <canvas id="gameCanvas" width="900" height="700"></canvas>
+
+      <!-- Active Gameplay HUD -->
+      <header id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-group">
+          <div class="hud-card">
+            <span class="hud-label">SCORE</span>
+            <span id="scoreValue" class="hud-value">0</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">BEST</span>
+            <span id="bestValue" class="hud-value">0</span>
+          </div>
+          <div class="hud-card">
+            <span class="hud-label">COMBO</span>
+            <span id="comboValue" class="hud-value accent">x1</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="meter-label">
+            <span>CORE STABILITY</span>
+            <span id="stabilityText">100%</span>
+          </div>
+          <div class="meter-track">
+            <div id="stabilityFill" class="meter-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-group hud-actions">
+          <button id="muteBtn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound (M)">
+            SFX ON
+          </button>
+          <button id="pauseBtn" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P / Esc)">
+            PAUSE
+          </button>
+        </div>
+      </header>
+
+      <!-- Title Screen Overlay -->
+      <section id="titleScreen" class="overlay">
+        <div class="panel">
+          <div class="eyebrow">HTML5 ARCADE PROTOTYPE</div>
+          <h1 class="title">DYNAMO<br /><span>QUADRUPOLE</span></h1>
+          <p class="subtitle">
+            Rotate the four-pole magnetic ring and flip its polarity to guide charged
+            plasma orbs cleanly into the dynamo core.
+          </p>
+
+          <div class="controls-grid">
+            <div class="control-item"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><span>Rotate Ring</span></div>
+            <div class="control-item"><kbd>SPACE</kbd> / Click<span>Flip Polarity</span></div>
+            <div class="control-item"><kbd>P</kbd> / <kbd>ESC</kbd><span>Pause</span></div>
+            <div class="control-item"><kbd>M</kbd><span>Toggle Audio</span></div>
+          </div>
+
+          <button id="startBtn" class="btn btn-primary" type="button">START GAME</button>
+          <p class="high-score-note">High Score: <strong id="titleBest">0</strong></p>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pauseScreen" class="overlay hidden">
+        <div class="panel panel-compact">
+          <h2 class="overlay-title">PAUSED</h2>
+          <p class="subtitle">Field rotation suspended.</p>
+          <div class="btn-stack">
+            <button id="resumeBtn" class="btn btn-primary" type="button">RESUME</button>
+            <button id="restartBtn" class="btn btn-secondary" type="button">RESTART</button>
+            <button id="menuBtn" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="gameOverScreen" class="overlay hidden">
+        <div class="panel panel-compact">
+          <div class="eyebrow danger">CONTAINMENT LOST</div>
+          <h2 class="overlay-title">CORE OVERLOAD</h2>
+
+          <div class="stats-row">
+            <div class="stat-box">
+              <span class="hud-label">FINAL SCORE</span>
+              <span id="finalScore" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="hud-label">BEST SCORE</span>
+              <span id="finalBest" class="stat-value accent">0</span>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button id="retryBtn" class="btn btn-primary" type="button">PLAY AGAIN</button>
+            <button id="overMenuBtn" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Game Scripts (ordered dependencies, works over file:// and HTTP) -->
+  <script defer src="js/config.js"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

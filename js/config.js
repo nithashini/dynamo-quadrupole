@@ -1,0 +1,60 @@
+window.DQ = window.DQ || {};
+
+/**
+ * Central configuration for Dynamo Quadrupole.
+ * Adjust geometry, physics, pacing, and palette values here.
+ */
+DQ.CONFIG = Object.freeze({
+  WORLD_WIDTH: 900,
+  WORLD_HEIGHT: 700,
+  CENTER_X: 450,
+  CENTER_Y: 365,
+
+  // Containment ring & core geometry
+  RING_RADIUS: 245,
+  POLE_RADIUS: 30,
+  POLE_COUNT: 4, // Quadrupole: alternating N / S poles every 90 deg
+  CORE_RADIUS: 42,
+  SPAWN_RADIUS: 350,
+
+  // Player quadrupole control
+  ROTATE_SPEED: 2.9, // radians / sec with keyboard
+  FLIP_COOLDOWN: 0.14,
+
+  // Magnetic orb physics
+  ORB_RADIUS: 13,
+  BASE_SPAWN_INTERVAL: 1.45,
+  MIN_SPAWN_INTERVAL: 0.52,
+  SPAWN_ACCEL_PER_SEC: 0.012,
+  BASE_ORB_SPEED: 92,
+  MAX_ORB_SPEED: 210,
+  SPEED_RAMP_PER_SEC: 1.9,
+  POLE_FORCE_RANGE: 175,
+  POLE_FORCE_STRENGTH: 420,
+
+  // Rules & scoring
+  MAX_STABILITY: 100,
+  CORE_MATCH_SCORE: 100,
+  POLE_MATCH_SCORE: 50,
+  MISMATCH_DAMAGE: 18,
+  ESCAPE_DAMAGE: 10,
+  STABILITY_HEAL: 4,
+  MAX_COMBO: 12,
+
+  // Visual palette
+  COLORS: {
+    bg: "#080d18",
+    grid: "rgba(56, 189, 248, 0.06)",
+    ring: "rgba(148, 163, 184, 0.25)",
+    north: "#38bdf8",      // +1 polarity (Cyan / N)
+    northGlow: "rgba(56, 189, 248, 0.45)",
+    south: "#fb7185",      // -1 polarity (Coral / S)
+    southGlow: "rgba(251, 113, 133, 0.45)",
+    core: "#e2e8f0",
+    gold: "#facc15",
+    danger: "#f43f5e",
+    ok: "#34d399"
+  },
+
+  STORAGE_KEY: "dynamo_quadrupole_best_score"
+});

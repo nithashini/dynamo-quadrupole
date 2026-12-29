@@ -1,0 +1,293 @@
+window.DQ = window.DQ || {};
+
+/**
+ * Core simulation engine for Dynamo Quadrupole.
+ * Pure game state updates (no direct DOM manipulation).
+ */
+DQ.Engine = (function createEngine() {
+  const cfg = DQ.CONFIG;
+
+  function normalizeAngle(angle) {
+    while (angle > Math.PI) angle -= Math.PI * 2;
+    while (angle < -Math.PI) angle += Math.PI * 2;
+    return angle;
+  }
+
+  /**
+   * Returns the 4 quadrupole magnet positions and polarities for the current state.
+   * Polarity: +1 = North (Cyan), -1 = South (Coral)
+   */
+  function getPoles(state) {
+    const poles = [];
+    const step = (Math.PI * 2) / cfg.POLE_COUNT;
+    for (let i = 0; i < cfg.POLE_COUNT; i += 1) {
+      const angle = state.ringAngle + i * step;
+      const polarity = (i % 2 === 0 ? 1 : -1) * state.polaritySign;
+      poles.push({
+        index: i,
+        angle,
+        x: cfg.CENTER_X + Math.cos(angle) * cfg.RING_RADIUS,
+        y: cfg.CENTER_Y + Math.sin(angle) * cfg.RING_RADIUS,
+        polarity
+      });
+    }
+    return poles;
+  }
+
+  function addParticles(state, x, y, color, count, speedMin, speedMax) {
+    for (let i = 0; i < count; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = speedMin + Math.random() * (speedMax - speedMin);
+      const life = 0.28 + Math.random() * 0.34;
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        radius: 2 + Math.random() * 3.5,
+        color,
+        life,
+        maxLife: life
+      });
+    }
+  }
+
+  function addFloatingText(state, x, y, text, color) {
+    state.floatingTexts.push({
+      x,
+      y,
+      vy: -42,
+      text,
+      color,
+      life: 0.72,
+      maxLife: 0.72
+    });
+  }
+
+  function triggerShake(state, power, duration) {
+    state.shakePower = Math.max(state.shakePower, power);
+    state.shakeTime = Math.max(state.shakeTime, duration);
+  }
+
+  function awardScore(state, amount, x, y, color, healAmount) {
+    const points = Math.round(amount * state.combo);
+    state.score += points;
+    if (state.score > state.bestScore) {
+      state.bestScore = state.score;
+      DQ.saveBestScore(state.bestScore);
+    }
+    state.combo = Math.min(cfg.MAX_COMBO, state.combo + 1);
+    if (healAmount > 0) {
+      state.stability = Math.min(cfg.MAX_STABILITY, state.stability + healAmount);
+    }
+    addFloatingText(state, x, y, "+" + points, color);
+  }
+
+  function damageCore(state, amount, x, y, label) {
+    state.stability = Math.max(0, state.stability - amount);
+    state.combo = 1;
+    triggerShake(state, 9, 0.25);
+    addFloatingText(state, x, y, label || "-" + amount, cfg.COLORS.danger);
+    DQ.Audio.hit();
+  }
+
+  function spawnOrb(state) {
+    const spawnAngle = Math.random() * Math.PI * 2;
+    const x = cfg.CENTER_X + Math.cos(spawnAngle) * cfg.SPAWN_RADIUS;
+    const y = cfg.CENTER_Y + Math.sin(spawnAngle) * cfg.SPAWN_RADIUS;
+
+    // Slight aim variance so orbs curve dynamically past the poles.
+    const aimOffset = (Math.random() - 0.5) * 0.34;
+    const targetAngle = Math.atan2(cfg.CENTER_Y - y, cfg.CENTER_X - x) + aimOffset;
+    const speed = Math.min(
+      cfg.MAX_ORB_SPEED,
+      cfg.BASE_ORB_SPEED + state.elapsed * cfg.SPEED_RAMP_PER_SEC + Math.random() * 24
+    );
+
+    const polarity = Math.random() < 0.5 ? 1 : -1;
+    state.orbs.push({
+      x,
+      y,
+      vx: Math.cos(targetAngle) * speed,
+      vy: Math.sin(targetAngle) * speed,
+      radius: cfg.ORB_RADIUS,
+      polarity,
+      age: 0,
+      trail: []
+    });
+  }
+
+  function updateEffects(state, dt) {
+    for (let i = state.particles.length - 1; i >= 0; i -= 1) {
+      const p = state.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+    }
+
+    for (let i = state.floatingTexts.length - 1; i >= 0; i -= 1) {
+      const ft = state.floatingTexts[i];
+      ft.life -= dt;
+      if (ft.life <= 0) {
+        state.floatingTexts.splice(i, 1);
+        continue;
+      }
+      ft.y += ft.vy * dt;
+      ft.vy *= 0.95;
+    }
+
+    if (state.shakeTime > 0) {
+      state.shakeTime = Math.max(0, state.shakeTime - dt);
+      if (state.shakeTime === 0) state.shakePower = 0;
+    }
+    state.corePulse = Math.max(0, state.corePulse - dt * 2.8);
+    state.flipFlash = Math.max(0, state.flipFlash - dt * 3.2);
+  }
+
+  function updateIdle(state, dt) {
+    // Gentle background ring rotation on title/menu screen.
+    state.ambientPhase += dt;
+    state.ringAngle += dt * 0.32;
+    updateEffects(state, dt);
+  }
+
+  function updatePlaying(state, dt, input) {
+    state.elapsed += dt;
+    state.ambientPhase += dt;
+    state.flipCooldown = Math.max(0, state.flipCooldown - dt);
+
+    // 1. Rotate quadrupole ring (keyboard overrides pointer aim cleanly).
+    const axis = input.getRotateAxis();
+    if (axis !== 0) {
+      state.ringAngle += axis * cfg.ROTATE_SPEED * dt;
+    } else {
+      const pointerAngle = input.getPointerTargetAngle();
+      if (pointerAngle !== null) {
+        const diff = normalizeAngle(pointerAngle - state.ringAngle);
+        state.ringAngle += diff * Math.min(1, dt * 11);
+      }
+    }
+
+    // 2. Flip quadrupole polarity.
+    if (input.consumeFlip() && state.flipCooldown <= 0) {
+      state.polaritySign *= -1;
+      state.flipCooldown = cfg.FLIP_COOLDOWN;
+      state.flipFlash = 1;
+      DQ.Audio.flip(state.polaritySign);
+    }
+
+    // 3. Spawn charged plasma orbs on accelerating cadence.
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      spawnOrb(state);
+      const nextInterval = Math.max(
+        cfg.MIN_SPAWN_INTERVAL,
+        cfg.BASE_SPAWN_INTERVAL - state.elapsed * cfg.SPAWN_ACCEL_PER_SEC
+      );
+      state.spawnTimer = nextInterval * (0.85 + Math.random() * 0.3);
+    }
+
+    const poles = getPoles(state);
+
+    // 4. Update orbs, magnetic field forces, and collisions.
+    for (let i = state.orbs.length - 1; i >= 0; i -= 1) {
+      const orb = state.orbs[i];
+      orb.age += dt;
+      orb.trail.push({ x: orb.x, y: orb.y });
+      if (orb.trail.length > 9) orb.trail.shift();
+
+      // Gentle magnetic bending from nearby quadrupole coils.
+      for (let j = 0; j < poles.length; j += 1) {
+        const pole = poles[j];
+        const dx = pole.x - orb.x;
+        const dy = pole.y - orb.y;
+        const distSq = dx * dx + dy * dy;
+        const maxDist = cfg.POLE_FORCE_RANGE;
+
+        if (distSq > 25 && distSq < maxDist * maxDist) {
+          const dist = Math.sqrt(distSq);
+          const falloff = 1 - dist / maxDist;
+          // Matching polarity gently funnels toward the pole; mismatched slightly pushes away.
+          const sign = pole.polarity === orb.polarity ? 1 : -0.45;
+          const accel = sign * cfg.POLE_FORCE_STRENGTH * falloff * falloff;
+          orb.vx += (dx / dist) * accel * dt;
+          orb.vy += (dy / dist) * accel * dt;
+        }
+      }
+
+      // Clamp orb speed to prevent runaway velocities.
+      const spd = Math.hypot(orb.vx, orb.vy);
+      if (spd > cfg.MAX_ORB_SPEED * 1.4) {
+        const ratio = (cfg.MAX_ORB_SPEED * 1.4) / spd;
+        orb.vx *= ratio;
+        orb.vy *= ratio;
+      }
+
+      orb.x += orb.vx * dt;
+      orb.y += orb.vy * dt;
+
+      const orbColor = orb.polarity > 0 ? cfg.COLORS.north : cfg.COLORS.south;
+
+      // Check pole collisions first.
+      let consumed = false;
+      for (let j = 0; j < poles.length; j += 1) {
+        const pole = poles[j];
+        const dist = Math.hypot(orb.x - pole.x, orb.y - pole.y);
+        if (dist <= orb.radius + cfg.POLE_RADIUS) {
+          if (pole.polarity === orb.polarity) {
+            awardScore(state, cfg.POLE_MATCH_SCORE, pole.x, pole.y - 16, orbColor, cfg.STABILITY_HEAL);
+            addParticles(state, orb.x, orb.y, orbColor, 14, 55, 190);
+            state.corePulse = Math.max(state.corePulse, 0.55);
+            DQ.Audio.score(state.combo);
+          } else {
+            damageCore(state, cfg.MISMATCH_DAMAGE, pole.x, pole.y - 16);
+            addParticles(state, orb.x, orb.y, cfg.COLORS.danger, 18, 80, 230);
+          }
+          state.orbs.splice(i, 1);
+          consumed = true;
+          break;
+        }
+      }
+      if (consumed) continue;
+
+      // Check Dynamo Core entry (threaded cleanly between poles = bonus!).
+      const distCenter = Math.hypot(orb.x - cfg.CENTER_X, orb.y - cfg.CENTER_Y);
+      if (distCenter <= orb.radius + cfg.CORE_RADIUS) {
+        awardScore(state, cfg.CORE_MATCH_SCORE, cfg.CENTER_X, cfg.CENTER_Y - 26, cfg.COLORS.gold, cfg.STABILITY_HEAL * 1.25);
+        addParticles(state, orb.x, orb.y, cfg.COLORS.gold, 18, 70, 220);
+        state.corePulse = 1;
+        DQ.Audio.score(state.combo + 1);
+        state.orbs.splice(i, 1);
+        continue;
+      }
+
+      // Remove orbs that escape well outside the arena.
+      if (distCenter > cfg.SPAWN_RADIUS + 110 && orb.age > 0.6) {
+        state.orbs.splice(i, 1);
+      }
+    }
+
+    updateEffects(state, dt);
+
+    // 5. Check Game Over condition.
+    if (state.stability <= 0) {
+      state.mode = DQ.MODES.GAME_OVER;
+      addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.danger, 36, 90, 320);
+      triggerShake(state, 14, 0.45);
+      DQ.Audio.gameOver();
+    }
+  }
+
+  return {
+    getPoles,
+    updateIdle,
+    updatePlaying,
+    updateEffects
+  };
+})();
