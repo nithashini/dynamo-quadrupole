@@ -14,6 +14,7 @@ DQ.DEFAULT_SETTINGS = Object.freeze({
   soundEnabled: true,
   screenShake: true,
   controlMode: "both", // "both" | "keyboard"
+  touchControls: "auto", // "auto" | "on" | "off"
   rotateSensitivity: 1.0
 });
 
@@ -24,10 +25,14 @@ DQ.loadSettings = function loadSettings() {
     if (!raw) return { ...defaults };
     const parsed = JSON.parse(raw);
     const sens = Number(parsed.rotateSensitivity);
+    const touchMode = ["auto", "on", "off"].includes(parsed.touchControls)
+      ? parsed.touchControls
+      : defaults.touchControls;
     return {
       soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : defaults.soundEnabled,
       screenShake: typeof parsed.screenShake === "boolean" ? parsed.screenShake : defaults.screenShake,
       controlMode: parsed.controlMode === "keyboard" ? "keyboard" : "both",
+      touchControls: touchMode,
       rotateSensitivity: Number.isFinite(sens) ? Math.min(1.6, Math.max(0.6, sens)) : defaults.rotateSensitivity
     };
   } catch {

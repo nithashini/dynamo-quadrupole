@@ -49,21 +49,38 @@
         </div>
       </header>
 
-      <!-- Mobile / Tablet Touch Controls (shown on touch devices while playing) -->
+      <!-- Mobile / Tablet Touch Controls -->
       <div id="touchControls" class="touch-controls hidden" aria-label="Touch Controls">
-        <button id="touchLeftBtn" class="touch-btn" type="button" aria-label="Rotate counter-clockwise">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-        <button id="touchFlipBtn" class="touch-btn touch-btn-flip" type="button" aria-label="Flip polarity">
-          FLIP
-        </button>
-        <button id="touchRightBtn" class="touch-btn" type="button" aria-label="Rotate clockwise">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
+        <div class="touch-pad-left">
+          <button id="touchLeftBtn" class="touch-btn" type="button" aria-label="Rotate counter-clockwise">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button id="touchRightBtn" class="touch-btn" type="button" aria-label="Rotate clockwise">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="touch-pad-right">
+          <div class="touch-radial-col">
+            <button id="touchOutBtn" class="touch-btn touch-btn-sm" type="button" aria-label="Move outward">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="18 15 12 9 6 15" />
+              </svg>
+            </button>
+            <button id="touchInBtn" class="touch-btn touch-btn-sm" type="button" aria-label="Move inward">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </div>
+          <button id="touchFlipBtn" class="touch-btn touch-btn-flip" type="button" aria-label="Flip polarity">
+            FLIP
+          </button>
+        </div>
       </div>
 
       <!-- Home / Title Screen Overlay -->
@@ -187,7 +204,9 @@
             <h3 class="section-label">CONTROLS</h3>
             <div class="controls-grid">
               <div class="control-item"><span class="keys"><kbd>A</kbd><kbd>D</kbd> / <kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span>Rotate Ring</span></div>
-              <div class="control-item"><span class="keys"><kbd>SPACE</kbd> / Click</span><span>Flip Polarity</span></div>
+              <div class="control-item"><span class="keys"><kbd>W</kbd><kbd>S</kbd> / <kbd>&uarr;</kbd><kbd>&darr;</kbd></span><span>Glide In / Out</span></div>
+              <div class="control-item"><span class="keys"><kbd>SPACE</kbd> / <kbd>Q</kbd><kbd>E</kbd></span><span>Flip Polarity</span></div>
+              <div class="control-item"><span class="keys">Touch Drag / Tap</span><span>Move / Flip</span></div>
               <div class="control-item"><span class="keys"><kbd>P</kbd> / <kbd>ESC</kbd></span><span>Pause Game</span></div>
               <div class="control-item"><span class="keys"><kbd>M</kbd></span><span>Toggle Sound</span></div>
             </div>
@@ -245,6 +264,18 @@
               <div class="segmented" role="radiogroup" aria-label="Input mode">
                 <button id="modeBothBtn" class="seg-btn active" type="button" data-mode="both">KB + Mouse</button>
                 <button id="modeKeyboardBtn" class="seg-btn" type="button" data-mode="keyboard">Keyboard</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Touch Controls</strong>
+                <span>Show on-screen mobile buttons</span>
+              </div>
+              <div class="segmented" role="radiogroup" aria-label="Touch controls">
+                <button id="touchAutoBtn" class="seg-btn active" type="button" data-touch="auto">Auto</button>
+                <button id="touchOnBtn" class="seg-btn" type="button" data-touch="on">On</button>
+                <button id="touchOffBtn" class="seg-btn" type="button" data-touch="off">Off</button>
               </div>
             </div>
 

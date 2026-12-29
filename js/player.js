@@ -20,6 +20,7 @@ DQ.Player = (function createPlayerModule() {
       angle,
       angularVel: 0,
       orbitRadius: cfg.PLAYER_ORBIT_RADIUS,
+      radialVel: 0,
       bobPhase: 0,
       bobOffset: 0,
       tilt: 0,
@@ -154,6 +155,7 @@ DQ.Player = (function createPlayerModule() {
       const targetVel = 0.32;
       player.angularVel += (targetVel - player.angularVel) * Math.min(1, dt * 4);
       player.angle = normalizeAngle(player.angle + player.angularVel * dt);
+      player.orbitRadius += (cfg.PLAYER_ORBIT_RADIUS - player.orbitRadius) * Math.min(1, dt * 4);
       updateVisuals(player, state, dt);
       return;
     }
@@ -161,6 +163,7 @@ DQ.Player = (function createPlayerModule() {
     if (state.mode === DQ.MODES.GAME_OVER) {
       // Spin down gently on overload
       player.angularVel *= Math.exp(-3.2 * dt);
+      player.radialVel *= Math.exp(-5 * dt);
       player.angle = normalizeAngle(player.angle + player.angularVel * dt);
       updateVisuals(player, state, dt);
       return;
@@ -171,6 +174,7 @@ DQ.Player = (function createPlayerModule() {
       return;
     }
 
+    // 1. Angular rotation (keyboard/touch buttons or smooth pointer steering)
     const axis = input.getRotateAxis();
     if (axis !== 0) {
       // Smooth acceleration up to max speed
@@ -193,7 +197,33 @@ DQ.Player = (function createPlayerModule() {
       }
     }
 
+    // 2. Radial glide inward/outward (W/S, Up/Down, touch IN/OUT, or canvas touch drag)
+    const radialAxis = typeof input.getRadialAxis === "function" ? input.getRadialAxis() : 0;
+    const minR = cfg.PLAYER_MIN_ORBIT || 98;
+    const maxR = cfg.PLAYER_MAX_ORBIT || 184;
+    const maxRadial = (cfg.PLAYER_RADIAL_SPEED || 165) * sensitivity;
+
+    if (radialAxis !== 0) {
+      const targetRVel = radialAxis * maxRadial;
+      player.radialVel += (targetRVel - player.radialVel) * Math.min(1, dt * 12);
+    } else {
+      const pointerR = typeof input.getPointerTargetRadius === "function" ? input.getPointerTargetRadius() : null;
+      if (pointerR !== null) {
+        const diffR = pointerR - player.orbitRadius;
+        const desiredRVel = Math.max(-maxRadial * 1.25, Math.min(maxRadial * 1.25, diffR * 7.5));
+        player.radialVel += (desiredRVel - player.radialVel) * Math.min(1, dt * 10);
+      } else {
+        player.radialVel *= Math.exp(-9 * dt);
+        if (Math.abs(player.radialVel) < 0.5) player.radialVel = 0;
+      }
+    }
+
     player.angle = normalizeAngle(player.angle + player.angularVel * dt);
+    player.orbitRadius = Math.max(minR, Math.min(maxR, player.orbitRadius + player.radialVel * dt));
+    if (player.orbitRadius === minR || player.orbitRadius === maxR) {
+      player.radialVel = 0;
+    }
+
     updateVisuals(player, state, dt);
   }
 

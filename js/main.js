@@ -15,11 +15,13 @@
     muteBtn: document.getElementById("muteBtn"),
     pauseBtn: document.getElementById("pauseBtn"),
 
-    // Touch Controls (visible on touch devices during active play)
+    // Touch Controls (visible on touch devices or when enabled in Settings)
     touchControls: document.getElementById("touchControls"),
     touchLeftBtn: document.getElementById("touchLeftBtn"),
-    touchFlipBtn: document.getElementById("touchFlipBtn"),
     touchRightBtn: document.getElementById("touchRightBtn"),
+    touchOutBtn: document.getElementById("touchOutBtn"),
+    touchInBtn: document.getElementById("touchInBtn"),
+    touchFlipBtn: document.getElementById("touchFlipBtn"),
 
     // Home Screen
     titleScreen: document.getElementById("titleScreen"),
@@ -41,6 +43,9 @@
     settingShake: document.getElementById("settingShake"),
     modeBothBtn: document.getElementById("modeBothBtn"),
     modeKeyboardBtn: document.getElementById("modeKeyboardBtn"),
+    touchAutoBtn: document.getElementById("touchAutoBtn"),
+    touchOnBtn: document.getElementById("touchOnBtn"),
+    touchOffBtn: document.getElementById("touchOffBtn"),
     settingSensitivity: document.getElementById("settingSensitivity"),
     sensitivityValue: document.getElementById("sensitivityValue"),
     settingsBestValue: document.getElementById("settingsBestValue"),
@@ -70,6 +75,8 @@
   function applySettings() {
     DQ.Audio.setEnabled(DQ.settings.soundEnabled);
     DQ.Input.setPointerAimAllowed(DQ.settings.controlMode === "both");
+    ui.touchControls.classList.toggle("force-show", DQ.settings.touchControls === "on");
+    ui.touchControls.classList.toggle("force-hide", DQ.settings.touchControls === "off");
     syncSettingsUi();
     syncHud();
   }
@@ -85,6 +92,9 @@
     ui.settingShake.checked = DQ.settings.screenShake;
     ui.modeBothBtn.classList.toggle("active", DQ.settings.controlMode === "both");
     ui.modeKeyboardBtn.classList.toggle("active", DQ.settings.controlMode === "keyboard");
+    ui.touchAutoBtn.classList.toggle("active", DQ.settings.touchControls === "auto");
+    ui.touchOnBtn.classList.toggle("active", DQ.settings.touchControls === "on");
+    ui.touchOffBtn.classList.toggle("active", DQ.settings.touchControls === "off");
     ui.settingSensitivity.value = String(DQ.settings.rotateSensitivity);
     ui.sensitivityValue.textContent = DQ.settings.rotateSensitivity.toFixed(1) + "\u00d7";
     ui.settingsBestValue.textContent = state.bestScore;
@@ -285,6 +295,18 @@
     updateSetting({ controlMode: "keyboard" });
     DQ.Audio.click();
   });
+  ui.touchAutoBtn.addEventListener("click", () => {
+    updateSetting({ touchControls: "auto" });
+    DQ.Audio.click();
+  });
+  ui.touchOnBtn.addEventListener("click", () => {
+    updateSetting({ touchControls: "on" });
+    DQ.Audio.click();
+  });
+  ui.touchOffBtn.addEventListener("click", () => {
+    updateSetting({ touchControls: "off" });
+    DQ.Audio.click();
+  });
   ui.settingSensitivity.addEventListener("input", (e) => {
     updateSetting({ rotateSensitivity: parseFloat(e.target.value) });
   });
@@ -308,8 +330,10 @@
   // Initialize input, settings, UI, responsive resize observers, and main loop
   DQ.Input.init(canvas, {
     left: ui.touchLeftBtn,
-    flip: ui.touchFlipBtn,
-    right: ui.touchRightBtn
+    right: ui.touchRightBtn,
+    in: ui.touchInBtn,
+    out: ui.touchOutBtn,
+    flip: ui.touchFlipBtn
   });
   window.addEventListener("resize", handleResize);
   window.addEventListener("orientationchange", handleResize);
