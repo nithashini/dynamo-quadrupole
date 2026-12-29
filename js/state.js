@@ -98,6 +98,12 @@ DQ.createInitialState = function createInitialState(bestScore, opts) {
     // Pressurized winding conduit tube with drifting 3D icosahedrons
     windingTube: DQ.WindingTube ? DQ.WindingTube.create() : null,
 
+    // Periodic wind gusts affecting lightweight tokens
+    wind: DQ.Wind ? DQ.Wind.create() : null,
+
+    // Dynamic hazards (moving platforms, danger zones, orbiting obstacles)
+    hazards: DQ.Hazards ? DQ.Hazards.create() : null,
+
     // Spawner & active entities
     spawnTimer: 0.6,
     orbs: [],

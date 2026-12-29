@@ -311,6 +311,12 @@ DQ.WindingTube = (function createWindingTubeModule() {
       ico.vx += (dcx / dcDist) * guideCfg.CORE_PULL * dt;
       ico.vy += (dcy / dcDist) * guideCfg.CORE_PULL * dt;
 
+      // Apply periodic wind gusts to lightweight free-flying icons
+      if (DQ.Wind && gameState.wind) {
+        const windForce = cfg.WIND ? cfg.WIND.FORCE_ICO : 125;
+        DQ.Wind.applyToBody(gameState.wind, ico, windForce, dt);
+      }
+
       // Fluid damping & speed clamp
       const drag = Math.exp(-guideCfg.DAMPING * dt);
       ico.vx *= drag;
@@ -360,6 +366,24 @@ DQ.WindingTube = (function createWindingTubeModule() {
             y: hitObs.y,
             kind: ico.kind,
             color: cfg.COLORS.hazard
+          });
+        }
+      }
+
+      if (DQ.Hazards && gameState.hazards) {
+        const hBody = { x: ico.x, y: ico.y, vx: ico.vx, vy: ico.vy, radius: ico.size };
+        const hHits = DQ.Hazards.resolveCollisions(gameState.hazards, gameState, hBody, prevX, prevY);
+        if (hHits.length > 0) {
+          ico.x = hBody.x;
+          ico.y = hBody.y;
+          ico.vx = hBody.vx;
+          ico.vy = hBody.vy;
+          events.push({
+            type: "bounce",
+            x: hHits[0].x,
+            y: hHits[0].y,
+            kind: ico.kind,
+            color: cfg.COLORS.danger
           });
         }
       }

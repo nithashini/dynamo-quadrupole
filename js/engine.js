@@ -275,6 +275,18 @@ DQ.Engine = (function createEngine() {
     if (DQ.Levels) {
       DQ.Levels.update(state, dt);
     }
+    if (DQ.Wind && state.wind) {
+      DQ.Wind.update(state.wind, state, dt);
+    }
+    if (DQ.Hazards && state.hazards) {
+      const hRes = DQ.Hazards.update(state.hazards, state, dt);
+      if (hRes.playerShocked) {
+        const pPos = DQ.Player ? DQ.Player.getPosition(state.player) : { x: cfg.CENTER_X, y: cfg.CENTER_Y };
+        damageCore(state, 10, pPos.x, pPos.y - 16, "ARC SHOCK!");
+        addParticles(state, pPos.x, pPos.y, cfg.COLORS.danger, 14, 70, 190);
+        if (DQ.Player && state.player) DQ.Player.triggerHurt(state.player);
+      }
+    }
 
     // 3. Spawn charged plasma orbs (slower, forgiving cadence during Guided Level 1).
     state.spawnTimer -= dt;
@@ -406,6 +418,10 @@ DQ.Engine = (function createEngine() {
       }
 
       // Clamp orb speed to prevent runaway velocities.
+      if (DQ.Wind && state.wind) {
+        const windForce = cfg.WIND ? cfg.WIND.FORCE_ORB : 145;
+        DQ.Wind.applyToBody(state.wind, orb, windForce, dt);
+      }
       const spd = Math.hypot(orb.vx, orb.vy);
       if (spd > cfg.MAX_ORB_SPEED * 1.4) {
         const ratio = (cfg.MAX_ORB_SPEED * 1.4) / spd;
@@ -430,6 +446,13 @@ DQ.Engine = (function createEngine() {
         const hit = DQ.Environment.resolveObstacleCollisions(orb);
         if (hit) {
           addParticles(state, hit.x, hit.y, cfg.COLORS.hazard, 9, 55, 160);
+          DQ.Audio.deflect();
+        }
+      }
+      if (DQ.Hazards && state.hazards) {
+        const hHits = DQ.Hazards.resolveCollisions(state.hazards, state, orb, prevX, prevY);
+        for (let hh = 0; hh < hHits.length; hh += 1) {
+          addParticles(state, hHits[hh].x, hHits[hh].y, cfg.COLORS.danger, 7, 45, 140);
           DQ.Audio.deflect();
         }
       }

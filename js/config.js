@@ -83,6 +83,16 @@ DQ.CONFIG = Object.freeze({
     GOLD_MULTIPLIER: 2
   },
 
+  // Periodic turbine chamber wind gusts affecting lightweight tokens
+  WIND: {
+    INTERVAL_MIN: 7.5,
+    INTERVAL_MAX: 12.0,
+    WARN_DURATION: 0.9,
+    GUST_DURATION: 3.4,
+    FORCE_ORB: 145,
+    FORCE_ICO: 125
+  },
+
   // Visual palette (Hydroelectric Turbine & Dynamo Quadrupole)
   COLORS: {
     bg: "#071019",

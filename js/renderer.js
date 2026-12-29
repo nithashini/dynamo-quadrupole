@@ -391,6 +391,9 @@ DQ.Renderer = (function createRenderer() {
         DQ.WindingTube.draw(ctx, state.windingTube);
       }
       DQ.Environment.drawObstacles(ctx, state);
+      if (DQ.Hazards && state.hazards) {
+        DQ.Hazards.draw(ctx, state.hazards, state);
+      }
     } else {
       drawArenaBoundary(ctx);
       if (DQ.WindingTube && state.windingTube) {
@@ -424,6 +427,9 @@ DQ.Renderer = (function createRenderer() {
       DQ.Flywheel.drawCoilGauges(ctx, state.flywheel, poles);
     }
     drawParticles(ctx, state.particles);
+    if (DQ.Wind && state.wind) {
+      DQ.Wind.draw(ctx, state.wind);
+    }
     drawFloatingTexts(ctx, state.floatingTexts);
 
     ctx.restore();
