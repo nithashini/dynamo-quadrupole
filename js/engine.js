@@ -93,18 +93,37 @@ DQ.Engine = (function createEngine() {
     DQ.Audio.hit();
   }
 
+  function recordLevelEvent(state, eventType) {
+    if (!DQ.Levels || !state.level || !state.level.active) return;
+    const res = DQ.Levels.recordEvent(state, eventType);
+    if (res.stepCompleted && !res.levelCompleted) {
+      addFloatingText(state, cfg.CENTER_X, cfg.CENTER_Y - 82, "STEP CLEAR!", cfg.COLORS.gold);
+      addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.gold, 22, 80, 230);
+      DQ.Audio.score(state.combo + 3);
+    } else if (res.levelCompleted) {
+      state.mode = DQ.MODES.LEVEL_COMPLETE;
+      addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.gold, 34, 95, 290);
+      DQ.Audio.score(10);
+    }
+  }
+
   function spawnOrb(state) {
+    const isGuided = Boolean(state.level && state.level.active);
     const spawnAngle = Math.random() * Math.PI * 2;
     const x = cfg.CENTER_X + Math.cos(spawnAngle) * cfg.SPAWN_RADIUS;
     const y = cfg.CENTER_Y + Math.sin(spawnAngle) * cfg.SPAWN_RADIUS;
 
-    // Slight aim variance so orbs curve dynamically past the poles.
-    const aimOffset = (Math.random() - 0.5) * 0.34;
+    // Aim cleanly during Guided Level 1; slight variance in endless play.
+    const aimOffset = isGuided ? (Math.random() - 0.5) * 0.14 : (Math.random() - 0.5) * 0.34;
     const targetAngle = Math.atan2(cfg.CENTER_Y - y, cfg.CENTER_X - x) + aimOffset;
-    const speed = Math.min(
-      cfg.MAX_ORB_SPEED,
-      cfg.BASE_ORB_SPEED + state.elapsed * cfg.SPEED_RAMP_PER_SEC + Math.random() * 24
-    );
+    const speed = isGuided
+      ? 72 + Math.random() * 14
+      : Math.min(
+        cfg.MAX_ORB_SPEED,
+        cfg.BASE_SPAWN_INTERVAL > 0
+          ? cfg.BASE_ORB_SPEED + state.elapsed * cfg.SPEED_RAMP_PER_SEC + Math.random() * 24
+          : cfg.BASE_ORB_SPEED
+      );
 
     const polarity = Math.random() < 0.5 ? 1 : -1;
     state.orbs.push({
@@ -244,23 +263,30 @@ DQ.Engine = (function createEngine() {
           }
         }
       }
+      recordLevelEvent(state, "flip");
       DQ.Audio.flip(state.polaritySign);
     }
 
-    // 2b. Update flywheel angular energy, coils, and resonance state.
+    // 2b. Update flywheel angular energy, coils, resonance state & guided level objectives.
     if (DQ.Flywheel && state.flywheel) {
       DQ.Flywheel.update(state.flywheel, state, dt);
     }
+    if (DQ.Levels) {
+      DQ.Levels.update(state, dt);
+    }
 
-    // 3. Spawn charged plasma orbs on accelerating cadence.
+    // 3. Spawn charged plasma orbs (slower, forgiving cadence during Guided Level 1).
     state.spawnTimer -= dt;
     if (state.spawnTimer <= 0) {
       spawnOrb(state);
-      const nextInterval = Math.max(
-        cfg.MIN_SPAWN_INTERVAL,
-        cfg.BASE_SPAWN_INTERVAL - state.elapsed * cfg.SPAWN_ACCEL_PER_SEC
-      );
-      state.spawnTimer = nextInterval * (0.85 + Math.random() * 0.3);
+      const isGuided = Boolean(state.level && state.level.active);
+      const nextInterval = isGuided
+        ? 2.25
+        : Math.max(
+          cfg.MIN_SPAWN_INTERVAL,
+          cfg.BASE_SPAWN_INTERVAL - state.elapsed * cfg.SPAWN_ACCEL_PER_SEC
+        );
+      state.spawnTimer = nextInterval * (0.88 + Math.random() * 0.24);
     }
 
     const poles = getPoles(state);
@@ -290,6 +316,7 @@ DQ.Engine = (function createEngine() {
           if (DQ.Player && state.player) {
             DQ.Player.triggerCharge(state.player, ev.x, ev.y, ev.color);
           }
+          recordLevelEvent(state, "playerPass");
           DQ.Audio.score(state.combo);
         } else if (ev.type === "playerBounce") {
           addParticles(state, ev.x, ev.y, cfg.COLORS.danger, 8, 60, 165);
@@ -319,6 +346,7 @@ DQ.Engine = (function createEngine() {
           if (DQ.Player && state.player) {
             DQ.Player.triggerCharge(state.player, ev.x, ev.y, cfg.COLORS.gold);
           }
+          recordLevelEvent(state, "icoCore");
           DQ.Audio.score(state.combo + 2);
         } else if (ev.type === "pole") {
           const scoreBase = guideCfg.POLE_SCORE * mult;
@@ -391,7 +419,7 @@ DQ.Engine = (function createEngine() {
 
       // Exact anti-tunneling collision against deflector pylons & rounded-rect platforms.
       if (DQ.Collision && typeof DQ.Collision.resolveEnvironment === "function") {
-        const envHits = DQ.Collision.resolveEnvironment(orb, prevX, prevY, 0.96);
+        const envHits = DQ.Collision.resolveEnvironment(orb, prevX, prevY, 0.96, state.level);
         for (let eh = 0; eh < envHits.length; eh += 1) {
           const hitColor = envHits[eh].target === "platform" ? "#cbd5e1" : cfg.COLORS.hazard;
           addParticles(state, envHits[eh].x, envHits[eh].y, hitColor, 8, 50, 150);
@@ -431,9 +459,11 @@ DQ.Engine = (function createEngine() {
             if (DQ.Player && state.player) {
               DQ.Player.triggerCharge(state.player, pole.x, pole.y, orbColor);
             }
+            recordLevelEvent(state, "poleMatch");
             DQ.Audio.score(state.combo);
           } else {
-            damageCore(state, cfg.MISMATCH_DAMAGE, pole.x, pole.y - 16);
+            const isGuided = Boolean(state.level && state.level.active);
+            damageCore(state, isGuided ? Math.round(cfg.MISMATCH_DAMAGE * 0.45) : cfg.MISMATCH_DAMAGE, pole.x, pole.y - 16);
             addParticles(state, orb.x, orb.y, cfg.COLORS.danger, 18, 80, 230);
             if (DQ.Flywheel && state.flywheel) {
               DQ.Flywheel.onCoilMismatch(state.flywheel, pole.index);
@@ -461,6 +491,7 @@ DQ.Engine = (function createEngine() {
         if (DQ.Player && state.player) {
           DQ.Player.triggerCharge(state.player, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.gold);
         }
+        recordLevelEvent(state, "coreOrb");
         DQ.Audio.score(state.combo + 1);
         state.orbs.splice(i, 1);
         continue;
