@@ -270,7 +270,13 @@ DQ.Engine = (function createEngine() {
 
     // 2b. Update flywheel angular energy, coils, resonance state & guided level objectives.
     if (DQ.Flywheel && state.flywheel) {
-      DQ.Flywheel.update(state.flywheel, state, dt);
+      const fwRes = DQ.Flywheel.update(state.flywheel, state, dt);
+      if (fwRes && fwRes.backspin) {
+        addFloatingText(state, cfg.CENTER_X, cfg.CENTER_Y - 96, "BACKSPIN TORQUE!", cfg.COLORS.hazard);
+        addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.hazard, 16, 80, 210);
+        triggerShake(state, 5, 0.18);
+        DQ.Audio.deflect();
+      }
     }
     if (DQ.Levels) {
       DQ.Levels.update(state, dt);

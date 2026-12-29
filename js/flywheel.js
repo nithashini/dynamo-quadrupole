@@ -30,6 +30,8 @@ DQ.Flywheel = (function createFlywheelModule() {
       })),
       quadLockCooldown: 0,
       quadLockFlash: 0,
+      backspinTimer: 12.0,
+      backspinFlash: 0,
       fluxPulse: null     // { radius, maxRadius, life, maxLife, color }
     };
   }
@@ -156,6 +158,7 @@ DQ.Flywheel = (function createFlywheelModule() {
     fw.phase += dt * (0.65 + rpmNorm * 4.8) * state.polaritySign;
     fw.quadLockCooldown = Math.max(0, fw.quadLockCooldown - dt);
     fw.quadLockFlash = Math.max(0, fw.quadLockFlash - dt * 1.9);
+    fw.backspinFlash = Math.max(0, fw.backspinFlash - dt * 2.2);
 
     if (fw.fluxPulse) {
       fw.fluxPulse.life -= dt;
@@ -202,6 +205,21 @@ DQ.Flywheel = (function createFlywheelModule() {
       const healRate = fw.rpm >= 90 ? 1.8 : 0.85;
       state.stability = Math.min(cfg.MAX_STABILITY, state.stability + healRate * dt);
     }
+
+    // Periodic Backspin Torque Event: kicks ring/player angular velocity, requiring repositioning
+    fw.backspinTimer -= dt;
+    if (fw.backspinTimer <= 0) {
+      fw.backspinTimer = 14 + Math.random() * 6;
+      fw.backspinFlash = 1;
+      addRpm(fw, -10);
+      const kickDir = Math.random() < 0.5 ? 1 : -1;
+      if (state.player) {
+        state.player.angularVel += kickDir * 2.8;
+        state.player.antennaVel -= kickDir * 8;
+      }
+      return { backspin: true, dir: kickDir };
+    }
+    return { backspin: false };
   }
 
   /**
