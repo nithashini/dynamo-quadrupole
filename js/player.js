@@ -47,6 +47,15 @@ DQ.Player = (function createPlayerModule() {
     };
   }
 
+  function getCollider(player) {
+    const pos = getPosition(player);
+    return {
+      x: pos.x,
+      y: pos.y,
+      radius: cfg.PLAYER_RADIUS || 18
+    };
+  }
+
   function triggerFlip(player) {
     player.flipAnim = 1;
     player.squashX = 1.24;
@@ -222,6 +231,20 @@ DQ.Player = (function createPlayerModule() {
     player.orbitRadius = Math.max(minR, Math.min(maxR, player.orbitRadius + player.radialVel * dt));
     if (player.orbitRadius === minR || player.orbitRadius === maxR) {
       player.radialVel = 0;
+    }
+
+    // Accurate player collision resolution against environment platforms & deflector obstacles
+    if (DQ.Collision && typeof DQ.Collision.resolveEnvironment === "function") {
+      const col = getCollider(player);
+      const hits = DQ.Collision.resolveEnvironment(col, null, null, 0.25);
+      if (hits.length > 0) {
+        const dx = col.x - cfg.CENTER_X;
+        const dy = col.y - cfg.CENTER_Y;
+        player.angle = Math.atan2(dy, dx);
+        player.orbitRadius = Math.max(minR, Math.min(maxR, Math.hypot(dx, dy) - player.bobOffset));
+        player.angularVel *= 0.65;
+        player.radialVel = 0;
+      }
     }
 
     updateVisuals(player, state, dt);
@@ -457,6 +480,7 @@ DQ.Player = (function createPlayerModule() {
   return {
     create,
     getPosition,
+    getCollider,
     triggerFlip,
     triggerCharge,
     triggerHurt,

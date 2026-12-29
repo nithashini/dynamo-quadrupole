@@ -322,11 +322,31 @@ DQ.WindingTube = (function createWindingTubeModule() {
         ico.vy *= ratio;
       }
 
+      const prevX = ico.x;
+      const prevY = ico.y;
       ico.x += ico.vx * dt;
       ico.y += ico.vy * dt;
 
-      // Bounce cleanly off hydroelectric deflector pylon obstacles
-      if (DQ.Environment && typeof DQ.Environment.resolveObstacleCollisions === "function") {
+      // Exact anti-tunneling collision detection against obstacles & rounded-rect platforms
+      if (DQ.Collision && typeof DQ.Collision.resolveEnvironment === "function") {
+        const body = { x: ico.x, y: ico.y, vx: ico.vx, vy: ico.vy, radius: ico.size };
+        const hits = DQ.Collision.resolveEnvironment(body, prevX, prevY, 0.96);
+        if (hits.length > 0) {
+          ico.x = body.x;
+          ico.y = body.y;
+          ico.vx = body.vx;
+          ico.vy = body.vy;
+          for (let h = 0; h < hits.length; h += 1) {
+            events.push({
+              type: hits[h].target === "platform" ? "platform" : "bounce",
+              x: hits[h].x,
+              y: hits[h].y,
+              kind: ico.kind,
+              color: hits[h].target === "platform" ? "#94b0c9" : cfg.COLORS.hazard
+            });
+          }
+        }
+      } else if (DQ.Environment && typeof DQ.Environment.resolveObstacleCollisions === "function") {
         const tempOrb = { x: ico.x, y: ico.y, vx: ico.vx, vy: ico.vy, radius: ico.size };
         const hitObs = DQ.Environment.resolveObstacleCollisions(tempOrb);
         if (hitObs) {
@@ -343,6 +363,51 @@ DQ.WindingTube = (function createWindingTubeModule() {
           });
         }
       }
+
+      // Accurate player (VOLT-4) <-> guided icon collision & channel/shield bounce
+      if (gameState.mode === DQ.MODES.PLAYING && DQ.Player && gameState.player && DQ.Collision) {
+        const pCol = DQ.Player.getCollider(gameState.player);
+        const pHit = DQ.Collision.circleVsCircle(ico.x, ico.y, ico.size, pCol.x, pCol.y, pCol.radius);
+        if (pHit) {
+          const push = pHit.depth + 1.5;
+          ico.x += pHit.nx * push;
+          ico.y += pHit.ny * push;
+          const matchesPlayer = ico.polarity === 0 || ico.polarity === gameState.polaritySign;
+          if (matchesPlayer) {
+            // Matching VOLT-4 redirects the icon sharply inward toward the Dynamo Core!
+            const toCoreX = cfg.CENTER_X - ico.x;
+            const toCoreY = cfg.CENTER_Y - ico.y;
+            const tcLen = Math.hypot(toCoreX, toCoreY) || 1;
+            const boost = 235;
+            ico.vx = (toCoreX / tcLen) * boost;
+            ico.vy = (toCoreY / tcLen) * boost;
+            if (!ico.playerPassCooldown || ico.playerPassCooldown <= 0) {
+              ico.playerPassCooldown = 0.45;
+              events.push({
+                type: "playerPass",
+                x: pHit.x,
+                y: pHit.y,
+                kind: ico.kind,
+                color: getIcoColor(ico)
+              });
+            }
+          } else {
+            // Mismatched shield deflects icon elastically away
+            const body = { x: ico.x, y: ico.y, vx: ico.vx, vy: ico.vy, radius: ico.size };
+            DQ.Collision.resolveStatic(body, { ...pHit, depth: 0 }, 1.05, 165);
+            ico.vx = body.vx;
+            ico.vy = body.vy;
+            events.push({
+              type: "playerBounce",
+              x: pHit.x,
+              y: pHit.y,
+              kind: ico.kind,
+              color: cfg.COLORS.danger
+            });
+          }
+        }
+      }
+      if (ico.playerPassCooldown > 0) ico.playerPassCooldown = Math.max(0, ico.playerPassCooldown - dt);
 
       // Check Dynamo Core entry (highest reward for guiding an icon all the way in!)
       const centerDist = Math.hypot(ico.x - cfg.CENTER_X, ico.y - cfg.CENTER_Y);
@@ -407,6 +472,25 @@ DQ.WindingTube = (function createWindingTubeModule() {
       // Remove guided icos if pushed well outside the turbine chamber or expired
       if (centerDist > cfg.SPAWN_RADIUS + 140 || ico.ageGuided > 14) {
         tubeState.icos.splice(i, 1);
+      }
+    }
+
+    // Accurate mutual icon-vs-icon elastic collisions among free-flying guided icons
+    if (DQ.Collision && typeof DQ.Collision.resolveDynamicPair === "function") {
+      for (let i = 0; i < tubeState.icos.length; i += 1) {
+        const a = tubeState.icos[i];
+        if (a.mode !== "guided") continue;
+        for (let j = i + 1; j < tubeState.icos.length; j += 1) {
+          const b = tubeState.icos[j];
+          if (b.mode !== "guided") continue;
+          const bodyA = { x: a.x, y: a.y, vx: a.vx, vy: a.vy, radius: a.size };
+          const bodyB = { x: b.x, y: b.y, vx: b.vx, vy: b.vy, radius: b.size };
+          const contact = DQ.Collision.resolveDynamicPair(bodyA, bodyB, 0.9);
+          if (contact) {
+            a.x = bodyA.x; a.y = bodyA.y; a.vx = bodyA.vx; a.vy = bodyA.vy;
+            b.x = bodyB.x; b.y = bodyB.y; b.vx = bodyB.vx; b.vy = bodyB.vy;
+          }
+        }
       }
     }
 

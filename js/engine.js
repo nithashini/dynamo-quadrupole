@@ -281,6 +281,19 @@ DQ.Engine = (function createEngine() {
         } else if (ev.type === "bounce") {
           addParticles(state, ev.x, ev.y, cfg.COLORS.hazard, 7, 45, 140);
           DQ.Audio.deflect();
+        } else if (ev.type === "platform") {
+          addParticles(state, ev.x, ev.y, "#cbd5e1", 6, 35, 110);
+          DQ.Audio.deflect();
+        } else if (ev.type === "playerPass") {
+          awardScore(state, 50 * mult, ev.x, ev.y - 14, ev.color, 2, "VOLT PASS!");
+          addParticles(state, ev.x, ev.y, ev.color, 12, 65, 190);
+          if (DQ.Player && state.player) {
+            DQ.Player.triggerCharge(state.player, ev.x, ev.y, ev.color);
+          }
+          DQ.Audio.score(state.combo);
+        } else if (ev.type === "playerBounce") {
+          addParticles(state, ev.x, ev.y, cfg.COLORS.danger, 8, 60, 165);
+          DQ.Audio.deflect();
         } else if (ev.type === "repel") {
           addParticles(state, ev.x, ev.y, cfg.COLORS.danger, 9, 60, 175);
           if (DQ.Flywheel && state.flywheel) {
@@ -371,11 +384,20 @@ DQ.Engine = (function createEngine() {
         orb.vy *= ratio;
       }
 
+      const prevX = orb.x;
+      const prevY = orb.y;
       orb.x += orb.vx * dt;
       orb.y += orb.vy * dt;
 
-      // Bounce orbs cleanly off hydroelectric deflector pylon obstacles.
-      if (DQ.Environment && typeof DQ.Environment.resolveObstacleCollisions === "function") {
+      // Exact anti-tunneling collision against deflector pylons & rounded-rect platforms.
+      if (DQ.Collision && typeof DQ.Collision.resolveEnvironment === "function") {
+        const envHits = DQ.Collision.resolveEnvironment(orb, prevX, prevY, 0.96);
+        for (let eh = 0; eh < envHits.length; eh += 1) {
+          const hitColor = envHits[eh].target === "platform" ? "#cbd5e1" : cfg.COLORS.hazard;
+          addParticles(state, envHits[eh].x, envHits[eh].y, hitColor, 8, 50, 150);
+          DQ.Audio.deflect();
+        }
+      } else if (DQ.Environment && typeof DQ.Environment.resolveObstacleCollisions === "function") {
         const hit = DQ.Environment.resolveObstacleCollisions(orb);
         if (hit) {
           addParticles(state, hit.x, hit.y, cfg.COLORS.hazard, 9, 55, 160);

@@ -22,6 +22,7 @@ DQ.CONFIG = Object.freeze({
   FLIP_COOLDOWN: 0.14,
 
   // Main player character (VOLT-4 magnetic containment rig)
+  PLAYER_RADIUS: 18,
   PLAYER_ORBIT_RADIUS: 138,
   PLAYER_MIN_ORBIT: 98,     // inner limit near Dynamo Core
   PLAYER_MAX_ORBIT: 184,    // outer limit inside quadrupole poles
