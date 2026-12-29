@@ -295,6 +295,9 @@ DQ.Engine = (function createEngine() {
       if (hRes.playerShocked) {
         const pPos = DQ.Player ? DQ.Player.getPosition(state.player) : { x: cfg.CENTER_X, y: cfg.CENTER_Y };
         damageCore(state, 10, pPos.x, pPos.y - 16, "ARC SHOCK!");
+        if (state.player) {
+          state.player.health = Math.max(0, state.player.health - 22);
+        }
         addParticles(state, pPos.x, pPos.y, cfg.COLORS.danger, 14, 70, 190);
         if (DQ.Player && state.player) DQ.Player.triggerHurt(state.player);
       }
@@ -337,6 +340,9 @@ DQ.Engine = (function createEngine() {
           DQ.Audio.deflect();
         } else if (ev.type === "playerPass") {
           awardScore(state, 50 * mult, ev.x, ev.y - 14, ev.color, 2, "VOLT PASS!");
+          if (state.player) {
+            state.player.health = Math.min(state.player.maxHealth, state.player.health + 6);
+          }
           addParticles(state, ev.x, ev.y, ev.color, 12, 65, 190);
           if (DQ.Player && state.player) {
             DQ.Player.triggerCharge(state.player, ev.x, ev.y, ev.color);
@@ -344,6 +350,9 @@ DQ.Engine = (function createEngine() {
           recordLevelEvent(state, "playerPass");
           DQ.Audio.score(state.combo);
         } else if (ev.type === "playerBounce") {
+          if (state.player) {
+            state.player.health = Math.max(0, state.player.health - 12);
+          }
           addParticles(state, ev.x, ev.y, cfg.COLORS.danger, 8, 60, 165);
           DQ.Audio.deflect();
         } else if (ev.type === "repel") {
@@ -564,9 +573,11 @@ DQ.Engine = (function createEngine() {
     emitTunnelMist(state, dt);
     updateEffects(state, dt);
 
-    // 5. Check Game Over condition.
-    if (state.stability <= 0) {
+    // 5. Check Failure Conditions (Core Stability <= 0 OR Player Health <= 0).
+    const playerDown = Boolean(state.player && state.player.health <= 0);
+    if (state.stability <= 0 || playerDown) {
       state.mode = DQ.MODES.GAME_OVER;
+      state.failureReason = playerDown ? "RIG DESTROYED" : "CORE OVERLOAD";
       if (DQ.Player && state.player) {
         DQ.Player.triggerHurt(state.player);
         state.player.expression = "overload";

@@ -46,7 +46,7 @@ DQ.Levels = (function createLevelsModule() {
       stepIndex: 0,
       progress: 0,
       checkpointIndex: 0,
-      checkpointSnapshot: { score: 0, stability: cfg.MAX_STABILITY, rpm: 18 },
+      checkpointSnapshot: { score: 0, stability: cfg.MAX_STABILITY, health: 100, rpm: 18 },
       completed: false,
       stepFlash: 0,
       spawnCooldown: 0.9,
@@ -112,6 +112,7 @@ DQ.Levels = (function createLevelsModule() {
     level.checkpointSnapshot = {
       score: state.score,
       stability: Math.max(55, state.stability),
+      health: state.player ? Math.max(60, state.player.health) : 100,
       rpm: state.flywheel ? state.flywheel.rpm : 18
     };
   }
@@ -122,6 +123,10 @@ DQ.Levels = (function createLevelsModule() {
     const snap = level.checkpointSnapshot;
     state.score = snap.score;
     state.stability = snap.stability;
+    if (state.player) {
+      state.player.health = typeof snap.health === "number" ? snap.health : 100;
+    }
+    state.failureReason = null;
     state.combo = 1;
     state.orbs = [];
     if (state.flywheel) {

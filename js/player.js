@@ -21,6 +21,8 @@ DQ.Player = (function createPlayerModule() {
       angularVel: 0,
       orbitRadius: cfg.PLAYER_ORBIT_RADIUS,
       radialVel: 0,
+      health: 100,
+      maxHealth: 100,
       bobPhase: 0,
       bobOffset: 0,
       tilt: 0,

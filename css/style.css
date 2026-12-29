@@ -176,6 +176,19 @@ body {
   background: linear-gradient(90deg, var(--north), var(--gold));
 }
 
+.meter-fill-hp {
+  width: 100%;
+  background: linear-gradient(90deg, #34d399, #10b981);
+}
+
+.meter-fill-hp.low {
+  background: linear-gradient(90deg, var(--danger), #fb923c);
+}
+
+.level-progress-track {
+  margin-top: 6px;
+}
+
 .meter-fill-rpm.overdrive {
   background: linear-gradient(90deg, var(--gold), #fb923c);
   box-shadow: 0 0 10px rgba(251, 146, 60, 0.7);

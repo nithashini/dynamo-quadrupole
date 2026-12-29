@@ -13,6 +13,8 @@
     tokensValue: document.getElementById("tokensValue"),
     stabilityText: document.getElementById("stabilityText"),
     stabilityFill: document.getElementById("stabilityFill"),
+    playerHpText: document.getElementById("playerHpText"),
+    playerHpFill: document.getElementById("playerHpFill"),
     flywheelTier: document.getElementById("flywheelTier"),
     flywheelText: document.getElementById("flywheelText"),
     flywheelFill: document.getElementById("flywheelFill"),
@@ -73,6 +75,7 @@
     levelStepTitle: document.getElementById("levelStepTitle"),
     levelStepCount: document.getElementById("levelStepCount"),
     levelStepDesc: document.getElementById("levelStepDesc"),
+    levelProgressFill: document.getElementById("levelProgressFill"),
     cpDots: [
       document.getElementById("cpDot0"),
       document.getElementById("cpDot1"),
@@ -95,6 +98,7 @@
 
     // Game Over Overlay
     gameOverScreen: document.getElementById("gameOverScreen"),
+    gameOverTitle: document.getElementById("gameOverTitle"),
     finalScore: document.getElementById("finalScore"),
     finalBest: document.getElementById("finalBest"),
     retryCheckpointBtn: document.getElementById("retryCheckpointBtn"),
@@ -161,6 +165,9 @@
     ui.settingsBestValue.textContent = state.bestScore;
     ui.finalScore.textContent = state.score;
     ui.finalBest.textContent = state.bestScore;
+    if (ui.gameOverTitle) {
+      ui.gameOverTitle.textContent = state.failureReason || "CORE OVERLOAD";
+    }
     ui.clearScore.textContent = state.score;
     ui.clearStability.textContent = Math.max(0, Math.round((state.stability / DQ.CONFIG.MAX_STABILITY) * 100)) + "%";
     if (state.progression) {
@@ -192,6 +199,13 @@
     ui.stabilityText.textContent = pct + "%";
     ui.stabilityFill.style.width = pct + "%";
     ui.stabilityFill.classList.toggle("low", pct <= 30);
+
+    if (state.player && ui.playerHpText && ui.playerHpFill) {
+      const hpPct = Math.max(0, Math.round((state.player.health / state.player.maxHealth) * 100));
+      ui.playerHpText.textContent = hpPct + "%";
+      ui.playerHpFill.style.width = hpPct + "%";
+      ui.playerHpFill.classList.toggle("low", hpPct <= 30);
+    }
 
     if (DQ.Flywheel && state.flywheel) {
       const rpmPct = Math.round(DQ.Flywheel.getNormalizedRpm(state.flywheel) * 100);
@@ -229,6 +243,10 @@
       ui.levelStepTitle.textContent = step.title;
       ui.levelStepCount.textContent = state.level.progress + " / " + step.target;
       ui.levelStepDesc.textContent = step.desc;
+      if (ui.levelProgressFill) {
+        const progPct = Math.min(100, Math.round((state.level.progress / step.target) * 100));
+        ui.levelProgressFill.style.width = progPct + "%";
+      }
       for (let i = 0; i < ui.cpDots.length; i += 1) {
         const dot = ui.cpDots[i];
         if (!dot) continue;
