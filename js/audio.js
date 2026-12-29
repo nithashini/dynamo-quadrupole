@@ -69,7 +69,7 @@ DQ.Audio = (function createAudio() {
       playTone(base, base * 1.45, 0.12, "sine", 0.08);
     },
     deflect() {
-      playTone(300, 440, 0.08, "triangle", 0.055);
+      playTone(280, 460, 0.075, "triangle", 0.05);
     },
     hit() {
       playTone(170, 62, 0.22, "sawtooth", 0.09);

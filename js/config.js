@@ -41,19 +41,28 @@ DQ.CONFIG = Object.freeze({
   STABILITY_HEAL: 4,
   MAX_COMBO: 12,
 
-  // Visual palette
+  // Visual palette (Hydroelectric Turbine & Dynamo Quadrupole)
   COLORS: {
-    bg: "#080d18",
-    grid: "rgba(56, 189, 248, 0.06)",
-    ring: "rgba(148, 163, 184, 0.25)",
+    bg: "#071019",
+    grid: "rgba(56, 189, 248, 0.045)",
+    ring: "rgba(148, 179, 204, 0.34)",
     north: "#38bdf8",      // +1 polarity (Cyan / N)
-    northGlow: "rgba(56, 189, 248, 0.45)",
+    northGlow: "rgba(56, 189, 248, 0.48)",
     south: "#fb7185",      // -1 polarity (Coral / S)
-    southGlow: "rgba(251, 113, 133, 0.45)",
+    southGlow: "rgba(251, 113, 133, 0.48)",
     core: "#e2e8f0",
     gold: "#facc15",
     danger: "#f43f5e",
-    ok: "#34d399"
+    ok: "#34d399",
+    concrete: "#1d2a38",
+    concreteLight: "#2c3d50",
+    steel: "#33475b",
+    steelDark: "#141f2b",
+    copper: "#c27d3c",
+    hazard: "#f59e0b",
+    waterDeep: "#082738",
+    waterMid: "#0e4f68",
+    waterFoam: "#7dd3fc"
   },
 
   STORAGE_KEY: "dynamo_quadrupole_best_score",

@@ -363,8 +363,12 @@ DQ.Renderer = (function createRenderer() {
     ctx.save();
     ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
 
-    // 1. Full-viewport background (seamless across any aspect ratio)
-    drawFullScreenBackdrop(ctx, vp, state);
+    // 1. Full-viewport hydroelectric cavern backdrop (seamless across any aspect ratio)
+    if (DQ.Environment) {
+      DQ.Environment.drawBackdrop(ctx, vp, state);
+    } else {
+      drawFullScreenBackdrop(ctx, vp, state);
+    }
 
     // 2. Transform into centered virtual world coordinates
     ctx.translate(vp.offsetX, vp.offsetY);
@@ -377,7 +381,18 @@ DQ.Renderer = (function createRenderer() {
       ctx.translate(sx, sy);
     }
 
-    drawArenaBoundary(ctx);
+    // 3. Hydroelectric turbine environment layers
+    if (DQ.Environment) {
+      DQ.Environment.drawTunnels(ctx, state);
+      DQ.Environment.drawTurbineWell(ctx, state);
+      DQ.Environment.drawPlatforms(ctx);
+      DQ.Environment.drawMachinery(ctx, state);
+      DQ.Environment.drawObstacles(ctx, state);
+    } else {
+      drawArenaBoundary(ctx);
+    }
+
+    // 4. Dynamo quadrupole gameplay entities
     drawFieldArcs(ctx, poles, state);
     drawRing(ctx, poles, state);
     drawCore(ctx, state);

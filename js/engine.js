@@ -151,10 +151,37 @@ DQ.Engine = (function createEngine() {
     state.flipFlash = Math.max(0, state.flipFlash - dt * 3.2);
   }
 
+  function emitTunnelMist(state, dt) {
+    if (!DQ.Environment || Math.random() > dt * 9) return;
+    const tunnels = DQ.Environment.TUNNELS;
+    const tun = tunnels[Math.floor(Math.random() * tunnels.length)];
+    if (tun.flowDir <= 0) return;
+
+    const spread = (Math.random() - 0.5) * (tun.width * 0.72);
+    const cos = Math.cos(tun.angle);
+    const sin = Math.sin(tun.angle);
+    const px = cfg.CENTER_X + cos * (tun.innerDist - 4) - sin * spread;
+    const py = cfg.CENTER_Y + sin * (tun.innerDist - 4) + cos * spread;
+    const spd = 28 + Math.random() * 44;
+    const life = 0.55 + Math.random() * 0.5;
+
+    state.particles.push({
+      x: px,
+      y: py,
+      vx: -cos * spd + (Math.random() - 0.5) * 14,
+      vy: -sin * spd + (Math.random() - 0.5) * 14,
+      radius: 1.6 + Math.random() * 2.4,
+      color: "rgba(186, 230, 253, 0.75)",
+      life,
+      maxLife: life
+    });
+  }
+
   function updateIdle(state, dt) {
-    // Gentle background ring rotation on title/menu screen.
+    // Gentle background ring rotation and tunnel mist on title/menu screen.
     state.ambientPhase += dt;
     state.ringAngle += dt * 0.32;
+    emitTunnelMist(state, dt);
     updateEffects(state, dt);
   }
 
@@ -234,6 +261,15 @@ DQ.Engine = (function createEngine() {
       orb.x += orb.vx * dt;
       orb.y += orb.vy * dt;
 
+      // Bounce orbs cleanly off hydroelectric deflector pylon obstacles.
+      if (DQ.Environment && typeof DQ.Environment.resolveObstacleCollisions === "function") {
+        const hit = DQ.Environment.resolveObstacleCollisions(orb);
+        if (hit) {
+          addParticles(state, hit.x, hit.y, cfg.COLORS.hazard, 9, 55, 160);
+          DQ.Audio.deflect();
+        }
+      }
+
       const orbColor = orb.polarity > 0 ? cfg.COLORS.north : cfg.COLORS.south;
 
       // Check pole collisions first.
@@ -275,6 +311,7 @@ DQ.Engine = (function createEngine() {
       }
     }
 
+    emitTunnelMist(state, dt);
     updateEffects(state, dt);
 
     // 5. Check Game Over condition.
