@@ -35,6 +35,9 @@ DQ.Engine = (function createEngine() {
   }
 
   function addParticles(state, x, y, color, count, speedMin, speedMax) {
+    if (state.particles.length > 120) {
+      state.particles.splice(0, state.particles.length - 120);
+    }
     for (let i = 0; i < count; i += 1) {
       const a = Math.random() * Math.PI * 2;
       const spd = speedMin + Math.random() * (speedMax - speedMin);
