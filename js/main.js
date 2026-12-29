@@ -12,6 +12,9 @@
     comboValue: document.getElementById("comboValue"),
     stabilityText: document.getElementById("stabilityText"),
     stabilityFill: document.getElementById("stabilityFill"),
+    flywheelTier: document.getElementById("flywheelTier"),
+    flywheelText: document.getElementById("flywheelText"),
+    flywheelFill: document.getElementById("flywheelFill"),
     muteBtn: document.getElementById("muteBtn"),
     pauseBtn: document.getElementById("pauseBtn"),
 
@@ -134,6 +137,17 @@
     ui.stabilityText.textContent = pct + "%";
     ui.stabilityFill.style.width = pct + "%";
     ui.stabilityFill.classList.toggle("low", pct <= 30);
+
+    if (DQ.Flywheel && state.flywheel) {
+      const rpmPct = Math.round(DQ.Flywheel.getNormalizedRpm(state.flywheel) * 100);
+      const tier = state.flywheel.tier;
+      ui.flywheelTier.textContent = tier.label;
+      ui.flywheelTier.style.color = tier.color;
+      ui.flywheelText.textContent = rpmPct + "% (\u00d7" + tier.mult.toFixed(1) + ")";
+      ui.flywheelFill.style.width = rpmPct + "%";
+      ui.flywheelFill.classList.toggle("overdrive", rpmPct >= 90);
+    }
+
     ui.muteBtn.textContent = DQ.Audio.isEnabled() ? "SFX ON" : "SFX OFF";
   }
 
@@ -248,6 +262,9 @@
     } else {
       if (state.mode === DQ.MODES.GAME_OVER && DQ.Player && state.player) {
         DQ.Player.update(state.player, state, dt, null);
+      }
+      if (state.mode === DQ.MODES.GAME_OVER && DQ.Flywheel && state.flywheel) {
+        DQ.Flywheel.update(state.flywheel, state, dt);
       }
       DQ.Engine.updateEffects(state, dt);
     }

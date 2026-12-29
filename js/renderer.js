@@ -392,7 +392,10 @@ DQ.Renderer = (function createRenderer() {
       drawArenaBoundary(ctx);
     }
 
-    // 4. Dynamo quadrupole gameplay entities & VOLT-4 player character
+    // 4. Flywheel-coil quadrupole overlays, core, VOLT-4 player, orbs & coils
+    if (DQ.Flywheel && state.flywheel) {
+      DQ.Flywheel.drawRingOverlay(ctx, state.flywheel, poles, state);
+    }
     drawFieldArcs(ctx, poles, state);
     drawRing(ctx, poles, state);
     drawCore(ctx, state);
@@ -401,6 +404,9 @@ DQ.Renderer = (function createRenderer() {
     }
     drawOrbs(ctx, state.orbs);
     drawPoles(ctx, poles, state);
+    if (DQ.Flywheel && state.flywheel) {
+      DQ.Flywheel.drawCoilGauges(ctx, state.flywheel, poles);
+    }
     drawParticles(ctx, state.particles);
     drawFloatingTexts(ctx, state.floatingTexts);
 

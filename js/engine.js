@@ -70,8 +70,9 @@ DQ.Engine = (function createEngine() {
     state.shakeTime = Math.max(state.shakeTime, duration);
   }
 
-  function awardScore(state, amount, x, y, color, healAmount) {
-    const points = Math.round(amount * state.combo);
+  function awardScore(state, amount, x, y, color, healAmount, labelOverride) {
+    const fwMult = DQ.Flywheel && state.flywheel ? DQ.Flywheel.getMultiplier(state.flywheel) : 1;
+    const points = Math.round(amount * state.combo * fwMult);
     state.score += points;
     if (state.score > state.bestScore) {
       state.bestScore = state.score;
@@ -81,7 +82,7 @@ DQ.Engine = (function createEngine() {
     if (healAmount > 0) {
       state.stability = Math.min(cfg.MAX_STABILITY, state.stability + healAmount);
     }
-    addFloatingText(state, x, y, "+" + points, color);
+    addFloatingText(state, x, y, labelOverride || ("+" + points), color);
   }
 
   function damageCore(state, amount, x, y, label) {
@@ -178,13 +179,16 @@ DQ.Engine = (function createEngine() {
   }
 
   function updateIdle(state, dt) {
-    // Gentle background ring rotation, VOLT-4 patrol, and tunnel mist on title screen.
+    // Gentle background ring rotation, VOLT-4 patrol, flywheel hum, and tunnel mist.
     state.ambientPhase += dt;
     if (DQ.Player && state.player) {
       DQ.Player.update(state.player, state, dt, null);
       state.ringAngle = state.player.angle;
     } else {
       state.ringAngle += dt * 0.32;
+    }
+    if (DQ.Flywheel && state.flywheel) {
+      DQ.Flywheel.update(state.flywheel, state, dt);
     }
     emitTunnelMist(state, dt);
     updateEffects(state, dt);
@@ -213,7 +217,7 @@ DQ.Engine = (function createEngine() {
       }
     }
 
-    // 2. Flip quadrupole polarity.
+    // 2. Flip quadrupole polarity (emits Flux Pulse when flywheel RPM >= threshold).
     if (input.consumeFlip() && state.flipCooldown <= 0) {
       state.polaritySign *= -1;
       state.flipCooldown = cfg.FLIP_COOLDOWN;
@@ -221,7 +225,28 @@ DQ.Engine = (function createEngine() {
       if (DQ.Player && state.player) {
         DQ.Player.triggerFlip(state.player);
       }
+      if (DQ.Flywheel && state.flywheel) {
+        const pulseRes = DQ.Flywheel.onPolarityFlip(state.flywheel, state.polaritySign, state.orbs);
+        if (pulseRes.empowered) {
+          const pulseColor = state.polaritySign > 0 ? cfg.COLORS.north : cfg.COLORS.south;
+          addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, pulseColor, 18, 120, 280);
+          if (pulseRes.alignedCount > 0) {
+            addFloatingText(
+              state,
+              cfg.CENTER_X,
+              cfg.CENTER_Y - 76,
+              "FLUX SYNC x" + pulseRes.alignedCount,
+              cfg.COLORS.gold
+            );
+          }
+        }
+      }
       DQ.Audio.flip(state.polaritySign);
+    }
+
+    // 2b. Update flywheel angular energy, coils, and resonance state.
+    if (DQ.Flywheel && state.flywheel) {
+      DQ.Flywheel.update(state.flywheel, state, dt);
     }
 
     // 3. Spawn charged plasma orbs on accelerating cadence.
@@ -244,7 +269,9 @@ DQ.Engine = (function createEngine() {
       orb.trail.push({ x: orb.x, y: orb.y });
       if (orb.trail.length > 9) orb.trail.shift();
 
-      // Gentle magnetic bending from nearby quadrupole coils.
+      // Magnetic bending from nearby quadrupole coils (scales with flywheel RPM!).
+      const rpmNorm = DQ.Flywheel && state.flywheel ? DQ.Flywheel.getNormalizedRpm(state.flywheel) : 0;
+      const fieldBoost = 1 + rpmNorm * 0.65;
       for (let j = 0; j < poles.length; j += 1) {
         const pole = poles[j];
         const dx = pole.x - orb.x;
@@ -257,7 +284,7 @@ DQ.Engine = (function createEngine() {
           const falloff = 1 - dist / maxDist;
           // Matching polarity gently funnels toward the pole; mismatched slightly pushes away.
           const sign = pole.polarity === orb.polarity ? 1 : -0.45;
-          const accel = sign * cfg.POLE_FORCE_STRENGTH * falloff * falloff;
+          const accel = sign * cfg.POLE_FORCE_STRENGTH * fieldBoost * falloff * falloff;
           orb.vx += (dx / dist) * accel * dt;
           orb.vy += (dy / dist) * accel * dt;
         }
@@ -295,6 +322,17 @@ DQ.Engine = (function createEngine() {
             awardScore(state, cfg.POLE_MATCH_SCORE, pole.x, pole.y - 16, orbColor, cfg.STABILITY_HEAL);
             addParticles(state, orb.x, orb.y, orbColor, 14, 55, 190);
             state.corePulse = Math.max(state.corePulse, 0.55);
+            if (DQ.Flywheel && state.flywheel) {
+              const res = DQ.Flywheel.onCoilMatch(state.flywheel, pole.index);
+              if (res.quadLocked) {
+                awardScore(state, cfg.QUAD_LOCK_SCORE, cfg.CENTER_X, cfg.CENTER_Y - 58, cfg.COLORS.gold, 10, "QUAD-LOCK!");
+                triggerShake(state, 7, 0.22);
+                state.corePulse = 1;
+                for (let k = 0; k < poles.length; k += 1) {
+                  addParticles(state, poles[k].x, poles[k].y, cfg.COLORS.gold, 12, 80, 220);
+                }
+              }
+            }
             if (DQ.Player && state.player) {
               DQ.Player.triggerCharge(state.player, pole.x, pole.y, orbColor);
             }
@@ -302,6 +340,9 @@ DQ.Engine = (function createEngine() {
           } else {
             damageCore(state, cfg.MISMATCH_DAMAGE, pole.x, pole.y - 16);
             addParticles(state, orb.x, orb.y, cfg.COLORS.danger, 18, 80, 230);
+            if (DQ.Flywheel && state.flywheel) {
+              DQ.Flywheel.onCoilMismatch(state.flywheel, pole.index);
+            }
             if (DQ.Player && state.player) {
               DQ.Player.triggerHurt(state.player);
             }
@@ -319,6 +360,9 @@ DQ.Engine = (function createEngine() {
         awardScore(state, cfg.CORE_MATCH_SCORE, cfg.CENTER_X, cfg.CENTER_Y - 26, cfg.COLORS.gold, cfg.STABILITY_HEAL * 1.25);
         addParticles(state, orb.x, orb.y, cfg.COLORS.gold, 18, 70, 220);
         state.corePulse = 1;
+        if (DQ.Flywheel && state.flywheel) {
+          DQ.Flywheel.onCoreSurge(state.flywheel);
+        }
         if (DQ.Player && state.player) {
           DQ.Player.triggerCharge(state.player, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.gold);
         }

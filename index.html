@@ -37,6 +37,13 @@
           <div class="meter-track">
             <div id="stabilityFill" class="meter-fill"></div>
           </div>
+          <div class="meter-label meter-sub">
+            <span>FLYWHEEL · <strong id="flywheelTier">IDLE</strong></span>
+            <span id="flywheelText">18% (×1.0)</span>
+          </div>
+          <div class="meter-track meter-track-sm">
+            <div id="flywheelFill" class="meter-fill meter-fill-rpm"></div>
+          </div>
         </div>
 
         <div class="hud-group hud-actions">
@@ -213,7 +220,7 @@
           </div>
 
           <div class="modal-tip">
-            <strong>Pro Tip:</strong> Matching poles gently pull same-charge orbs toward them—thread incoming orbs between poles into the golden core to double your points.
+            <strong>Flywheel-Coil System:</strong> Match orbs to spin up the flywheel (<code>SYNC &times;1.5</code> &rarr; <code>RESONANCE &times;2</code> &rarr; <code>OVERDRIVE &times;3</code>). Charge all 4 coils together for a <strong>QUAD-LOCK!</strong> bonus. Flipping at high RPM (&ge;55%) triggers a <strong>FLUX SYNC</strong> wave that aligns nearby orbs!
           </div>
 
           <div class="modal-footer">
@@ -349,6 +356,7 @@
   <script defer src="js/audio.js"></script>
   <script defer src="js/environment.js"></script>
   <script defer src="js/player.js"></script>
+  <script defer src="js/flywheel.js"></script>
   <script defer src="js/input.js"></script>
   <script defer src="js/engine.js"></script>
   <script defer src="js/renderer.js"></script>

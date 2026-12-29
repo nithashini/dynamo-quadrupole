@@ -85,6 +85,9 @@ DQ.createInitialState = function createInitialState(bestScore) {
     // Main player character (VOLT-4 magnetic containment rig)
     player: DQ.Player ? DQ.Player.create(-Math.PI / 4) : null,
 
+    // Central Flywheel-Coil Quadrupole system
+    flywheel: DQ.Flywheel ? DQ.Flywheel.create() : null,
+
     // Spawner & active entities
     spawnTimer: 0.6,
     orbs: [],

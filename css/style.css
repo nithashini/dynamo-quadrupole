@@ -156,6 +156,31 @@ body {
   background: linear-gradient(90deg, var(--danger), #fb923c);
 }
 
+.meter-sub {
+  margin-top: 7px;
+  margin-bottom: 4px;
+  font-size: 0.58rem;
+}
+
+.meter-sub strong {
+  color: var(--north);
+  letter-spacing: 0.12em;
+}
+
+.meter-track-sm {
+  height: 5px;
+}
+
+.meter-fill-rpm {
+  width: 18%;
+  background: linear-gradient(90deg, var(--north), var(--gold));
+}
+
+.meter-fill-rpm.overdrive {
+  background: linear-gradient(90deg, var(--gold), #fb923c);
+  box-shadow: 0 0 10px rgba(251, 146, 60, 0.7);
+}
+
 .hud-actions {
   pointer-events: auto;
 }

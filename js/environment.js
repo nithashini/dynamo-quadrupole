@@ -222,9 +222,11 @@ DQ.Environment = (function createEnvironment() {
       ctx.stroke();
     }
 
-    // Giant submerged spinning hydroelectric turbine runner (8 curved impeller blades)
+    // Giant submerged spinning hydroelectric turbine runner (synced to flywheel RPM!)
     const bladeCount = 8;
-    const runnerAngle = t * 0.9 * state.polaritySign;
+    const runnerAngle = state.flywheel
+      ? state.flywheel.phase * 0.85
+      : t * 0.9 * state.polaritySign;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(runnerAngle);

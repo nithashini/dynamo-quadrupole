@@ -46,10 +46,27 @@ DQ.CONFIG = Object.freeze({
   MAX_STABILITY: 100,
   CORE_MATCH_SCORE: 100,
   POLE_MATCH_SCORE: 50,
+  QUAD_LOCK_SCORE: 250,
   MISMATCH_DAMAGE: 18,
   ESCAPE_DAMAGE: 10,
   STABILITY_HEAL: 4,
   MAX_COMBO: 12,
+
+  // Flywheel-Coil Quadrupole central system
+  FLYWHEEL: {
+    MAX_RPM: 100,
+    DECAY_PER_SEC: 4.6,        // gentle mechanical load drag
+    COIL_MATCH_TORQUE: 16,     // RPM gained from matching coil capture
+    CORE_SURGE_TORQUE: 22,     // RPM gained from core surge entry
+    QUAD_LOCK_TORQUE: 18,      // RPM burst when all 4 coils charge simultaneously
+    MISMATCH_BRAKE: 20,        // RPM lost on short-circuit fault
+    MOVE_COUPLING: 2.2,        // slight RPM trickle when VOLT-4 moves actively
+    COIL_DECAY_PER_SEC: 0.045, // slow charge bleed per coil
+    COIL_MATCH_CHARGE: 0.52,   // charge added to struck coil
+    QUAD_LOCK_THRESHOLD: 0.35, // min charge on all 4 coils to trigger Quad-Lock
+    FLUX_PULSE_MIN_RPM: 55,    // RPM required for polarity flip to emit a Flux Pulse
+    FLUX_PULSE_RADIUS: 295     // world radius of high-RPM Flip Flux Pulse
+  },
 
   // Visual palette (Hydroelectric Turbine & Dynamo Quadrupole)
   COLORS: {
