@@ -48,35 +48,220 @@
         </div>
       </header>
 
-      <!-- Title Screen Overlay -->
-      <section id="titleScreen" class="overlay">
-        <div class="panel">
-          <div class="eyebrow">HTML5 ARCADE PROTOTYPE</div>
-          <h1 class="title">DYNAMO<br /><span>QUADRUPOLE</span></h1>
-          <p class="subtitle">
-            Rotate the four-pole magnetic ring and flip its polarity to guide charged
-            plasma orbs cleanly into the dynamo core.
-          </p>
-
-          <div class="controls-grid">
-            <div class="control-item"><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><span>Rotate Ring</span></div>
-            <div class="control-item"><kbd>SPACE</kbd> / Click<span>Flip Polarity</span></div>
-            <div class="control-item"><kbd>P</kbd> / <kbd>ESC</kbd><span>Pause</span></div>
-            <div class="control-item"><kbd>M</kbd><span>Toggle Audio</span></div>
+      <!-- Home / Title Screen Overlay -->
+      <section id="titleScreen" class="overlay home-overlay" aria-label="Home Screen">
+        <div class="home-shell">
+          <div class="brand-block">
+            <div class="brand-badge">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              MAGNETIC CONTAINMENT ARCADE
+            </div>
+            <h1 class="hero-title">
+              <span class="hero-line-top">DYNAMO</span>
+              <span class="hero-line-bottom">QUADRUPOLE</span>
+            </h1>
+            <div class="title-divider" aria-hidden="true"></div>
+            <p class="hero-tagline">
+              Rotate the four-pole field. Flip polarity. Charge the core.
+            </p>
+            <div class="best-pill" aria-label="Best score">
+              <span class="best-pill-label">BEST SCORE</span>
+              <span id="titleBest" class="best-pill-value">0</span>
+            </div>
           </div>
 
-          <button id="startBtn" class="btn btn-primary" type="button">START GAME</button>
-          <p class="high-score-note">High Score: <strong id="titleBest">0</strong></p>
+          <nav class="home-menu" aria-label="Main Menu">
+            <button id="startBtn" class="menu-btn menu-btn-primary" type="button">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 5.5v13l10.5-6.5L8 5.5z" fill="currentColor" />
+              </svg>
+              <span>PLAY</span>
+            </button>
+
+            <button id="instructionsBtn" class="menu-btn menu-btn-secondary" type="button">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                <line x1="9" y1="8" x2="16" y2="8" />
+                <line x1="9" y1="12" x2="14" y2="12" />
+              </svg>
+              <span>INSTRUCTIONS</span>
+            </button>
+
+            <button id="settingsBtn" class="menu-btn menu-btn-secondary" type="button">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              <span>SETTINGS</span>
+            </button>
+          </nav>
+
+          <footer class="home-footer">
+            <span class="footer-hint">Press <kbd>ENTER</kbd> to start &middot; <kbd>SPACE</kbd> flips polarity</span>
+            <span class="footer-version">v1.0</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- Instructions Modal -->
+      <section id="instructionsScreen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="instructionsTitle">
+        <div class="panel modal-panel">
+          <div class="modal-header">
+            <div>
+              <div class="eyebrow">FIELD MANUAL</div>
+              <h2 id="instructionsTitle" class="modal-title">INSTRUCTIONS</h2>
+            </div>
+            <button id="closeInstructionsBtn" class="close-btn" type="button" aria-label="Close instructions">&times;</button>
+          </div>
+
+          <div class="modal-section">
+            <h3 class="section-label">POLARITY RULES</h3>
+            <div class="rules-grid">
+              <div class="rule-card rule-match">
+                <div class="rule-visual">
+                  <span class="chip-orb north">+</span>
+                  <span class="rule-arrow">&rarr;</span>
+                  <span class="chip-pole north">N</span>
+                </div>
+                <div class="rule-meta">
+                  <strong>Match Pole</strong>
+                  <span>+50 &times; combo &amp; +4 stability</span>
+                </div>
+              </div>
+              <div class="rule-card rule-match">
+                <div class="rule-visual">
+                  <span class="chip-orb south">&minus;</span>
+                  <span class="rule-arrow">&rarr;</span>
+                  <span class="chip-pole south">S</span>
+                </div>
+                <div class="rule-meta">
+                  <strong>Match Pole</strong>
+                  <span>+50 &times; combo &amp; +4 stability</span>
+                </div>
+              </div>
+              <div class="rule-card rule-core">
+                <div class="rule-visual">
+                  <span class="chip-orb north">+</span>
+                  <span class="rule-arrow">&rarr;</span>
+                  <span class="chip-core">CORE</span>
+                </div>
+                <div class="rule-meta">
+                  <strong>Core Entry</strong>
+                  <span>+100 &times; combo surge bonus</span>
+                </div>
+              </div>
+              <div class="rule-card rule-danger">
+                <div class="rule-visual">
+                  <span class="chip-orb north">+</span>
+                  <span class="rule-arrow">&rarr;</span>
+                  <span class="chip-pole south">S</span>
+                </div>
+                <div class="rule-meta">
+                  <strong>Mismatch</strong>
+                  <span>&minus;18 stability &amp; resets combo</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h3 class="section-label">CONTROLS</h3>
+            <div class="controls-grid">
+              <div class="control-item"><span class="keys"><kbd>A</kbd><kbd>D</kbd> / <kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span>Rotate Ring</span></div>
+              <div class="control-item"><span class="keys"><kbd>SPACE</kbd> / Click</span><span>Flip Polarity</span></div>
+              <div class="control-item"><span class="keys"><kbd>P</kbd> / <kbd>ESC</kbd></span><span>Pause Game</span></div>
+              <div class="control-item"><span class="keys"><kbd>M</kbd></span><span>Toggle Sound</span></div>
+            </div>
+          </div>
+
+          <div class="modal-tip">
+            <strong>Pro Tip:</strong> Matching poles gently pull same-charge orbs toward them—thread incoming orbs between poles into the golden core to double your points.
+          </div>
+
+          <div class="modal-footer">
+            <button id="instructionsBackBtn" class="btn btn-primary" type="button">BACK TO MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Modal -->
+      <section id="settingsScreen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="panel modal-panel modal-compact">
+          <div class="modal-header">
+            <div>
+              <div class="eyebrow">SYSTEM PREFERENCES</div>
+              <h2 id="settingsTitle" class="modal-title">SETTINGS</h2>
+            </div>
+            <button id="closeSettingsBtn" class="close-btn" type="button" aria-label="Close settings">&times;</button>
+          </div>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Sound Effects</strong>
+                <span>Synthesized arcade audio feedback</span>
+              </div>
+              <label class="toggle">
+                <input id="settingSound" type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Screen Shake</strong>
+                <span>Camera impact feedback on short circuits</span>
+              </div>
+              <label class="toggle">
+                <input id="settingShake" type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>Input Mode</strong>
+                <span>Allow mouse aiming alongside keyboard</span>
+              </div>
+              <div class="segmented" role="radiogroup" aria-label="Input mode">
+                <button id="modeBothBtn" class="seg-btn active" type="button" data-mode="both">KB + Mouse</button>
+                <button id="modeKeyboardBtn" class="seg-btn" type="button" data-mode="keyboard">Keyboard</button>
+              </div>
+            </div>
+
+            <div class="setting-row setting-row-column">
+              <div class="setting-info-line">
+                <strong>Rotation Sensitivity</strong>
+                <span id="sensitivityValue" class="setting-readout">1.0&times;</span>
+              </div>
+              <input id="settingSensitivity" class="range-slider" type="range" min="0.6" max="1.6" step="0.1" value="1.0" />
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <strong>High Score Data</strong>
+                <span>Stored locally: <strong id="settingsBestValue">0</strong></span>
+              </div>
+              <button id="resetBestBtn" class="btn-outline-danger" type="button">RESET</button>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button id="settingsDoneBtn" class="btn btn-primary" type="button">DONE</button>
+          </div>
         </div>
       </section>
 
       <!-- Pause Overlay -->
-      <section id="pauseScreen" class="overlay hidden">
+      <section id="pauseScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
         <div class="panel panel-compact">
-          <h2 class="overlay-title">PAUSED</h2>
-          <p class="subtitle">Field rotation suspended.</p>
+          <div class="eyebrow">FIELD SUSPENDED</div>
+          <h2 id="pauseTitle" class="overlay-title">PAUSED</h2>
+          <p class="subtitle">Rotation paused. Ready to resume containment?</p>
           <div class="btn-stack">
             <button id="resumeBtn" class="btn btn-primary" type="button">RESUME</button>
+            <button id="pauseSettingsBtn" class="btn btn-secondary" type="button">SETTINGS</button>
             <button id="restartBtn" class="btn btn-secondary" type="button">RESTART</button>
             <button id="menuBtn" class="btn btn-ghost" type="button">MAIN MENU</button>
           </div>
@@ -84,10 +269,10 @@
       </section>
 
       <!-- Game Over Overlay -->
-      <section id="gameOverScreen" class="overlay hidden">
+      <section id="gameOverScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
         <div class="panel panel-compact">
           <div class="eyebrow danger">CONTAINMENT LOST</div>
-          <h2 class="overlay-title">CORE OVERLOAD</h2>
+          <h2 id="gameOverTitle" class="overlay-title">CORE OVERLOAD</h2>
 
           <div class="stats-row">
             <div class="stat-box">
