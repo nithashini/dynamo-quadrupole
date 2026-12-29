@@ -229,6 +229,10 @@ DQ.Engine = (function createEngine() {
     if (DQ.Player && state.player) {
       DQ.Player.update(state.player, state, dt, input);
       state.ringAngle = state.player.angle;
+      const moveSpeed = Math.min(1, Math.abs(state.player.angularVel) / cfg.ROTATE_SPEED);
+      if (DQ.Audio && typeof DQ.Audio.moveHum === "function") {
+        DQ.Audio.moveHum(moveSpeed);
+      }
     } else {
       const sensitivity = DQ.settings ? DQ.settings.rotateSensitivity : 1;
       const axis = input.getRotateAxis();
@@ -334,10 +338,12 @@ DQ.Engine = (function createEngine() {
           DQ.Audio.deflect();
         } else if (ev.type === "bounce") {
           addParticles(state, ev.x, ev.y, cfg.COLORS.hazard, 7, 45, 140);
-          DQ.Audio.deflect();
+          if (DQ.Audio.collideObstacle) DQ.Audio.collideObstacle();
+          else DQ.Audio.deflect();
         } else if (ev.type === "platform") {
           addParticles(state, ev.x, ev.y, "#cbd5e1", 6, 35, 110);
-          DQ.Audio.deflect();
+          if (DQ.Audio.collidePlatform) DQ.Audio.collidePlatform();
+          else DQ.Audio.deflect();
         } else if (ev.type === "playerPass") {
           awardScore(state, 50 * mult, ev.x, ev.y - 14, ev.color, 2, "VOLT PASS!");
           if (state.player) {

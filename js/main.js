@@ -189,6 +189,9 @@
       ui.achTitle.textContent = ach.title;
       ui.achDesc.textContent = ach.desc;
       ui.achievementToast.classList.remove("hidden");
+      if (DQ.Audio && typeof DQ.Audio.achievement === "function") {
+        DQ.Audio.achievement();
+      }
       toastTimer = setTimeout(() => {
         ui.achievementToast.classList.add("hidden");
         toastTimer = null;
