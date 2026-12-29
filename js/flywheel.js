@@ -317,7 +317,7 @@ DQ.Flywheel = (function createFlywheelModule() {
    */
   function drawCoilGauges(ctx, fw, poles) {
     if (!fw) return;
-    const r = cfg.POLE_RADIUS + 8;
+    const r = cfg.POLE_RADIUS + 12;
 
     for (let i = 0; i < poles.length; i += 1) {
       const p = poles[i];

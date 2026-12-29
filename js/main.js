@@ -15,6 +15,12 @@
     flywheelTier: document.getElementById("flywheelTier"),
     flywheelText: document.getElementById("flywheelText"),
     flywheelFill: document.getElementById("flywheelFill"),
+    poleDots: [
+      document.getElementById("poleDot0"),
+      document.getElementById("poleDot1"),
+      document.getElementById("poleDot2"),
+      document.getElementById("poleDot3")
+    ],
     muteBtn: document.getElementById("muteBtn"),
     pauseBtn: document.getElementById("pauseBtn"),
 
@@ -146,6 +152,21 @@
       ui.flywheelText.textContent = rpmPct + "% (\u00d7" + tier.mult.toFixed(1) + ")";
       ui.flywheelFill.style.width = rpmPct + "%";
       ui.flywheelFill.classList.toggle("overdrive", rpmPct >= 90);
+    }
+
+    const poles = DQ.Engine.getPoles(state);
+    const readyThreshold = DQ.CONFIG.FLYWHEEL ? DQ.CONFIG.FLYWHEEL.QUAD_LOCK_THRESHOLD : 0.35;
+    for (let i = 0; i < ui.poleDots.length; i += 1) {
+      const dot = ui.poleDots[i];
+      const p = poles[i];
+      const coil = state.flywheel && state.flywheel.coils ? state.flywheel.coils[i] : null;
+      if (!dot || !p) continue;
+      const isNorth = p.polarity > 0;
+      dot.textContent = "P" + (i + 1) + "\u00b7" + (isNorth ? "N" : "S");
+      dot.classList.toggle("north", isNorth);
+      dot.classList.toggle("south", !isNorth);
+      dot.classList.toggle("ready", Boolean(coil && coil.charge >= readyThreshold));
+      dot.classList.toggle("fault", Boolean(coil && coil.fault > 0.15));
     }
 
     ui.muteBtn.textContent = DQ.Audio.isEnabled() ? "SFX ON" : "SFX OFF";

@@ -403,7 +403,11 @@ DQ.Renderer = (function createRenderer() {
       DQ.Player.draw(ctx, state.player, state);
     }
     drawOrbs(ctx, state.orbs);
-    drawPoles(ctx, poles, state);
+    if (DQ.Poles) {
+      DQ.Poles.drawAll(ctx, poles, state);
+    } else {
+      drawPoles(ctx, poles, state);
+    }
     if (DQ.Flywheel && state.flywheel) {
       DQ.Flywheel.drawCoilGauges(ctx, state.flywheel, poles);
     }
