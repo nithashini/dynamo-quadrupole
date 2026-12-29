@@ -67,6 +67,20 @@
     restartBtn: document.getElementById("restartBtn"),
     menuBtn: document.getElementById("menuBtn"),
 
+    // Guided Level 1 Banner & Completion Overlay
+    levelBanner: document.getElementById("levelBanner"),
+    levelStepTitle: document.getElementById("levelStepTitle"),
+    levelStepCount: document.getElementById("levelStepCount"),
+    levelStepDesc: document.getElementById("levelStepDesc"),
+    skipGuideBtn: document.getElementById("skipGuideBtn"),
+
+    levelCompleteScreen: document.getElementById("levelCompleteScreen"),
+    clearScore: document.getElementById("clearScore"),
+    clearStability: document.getElementById("clearStability"),
+    continueEndlessBtn: document.getElementById("continueEndlessBtn"),
+    replayGuideBtn: document.getElementById("replayGuideBtn"),
+    clearMenuBtn: document.getElementById("clearMenuBtn"),
+
     // Game Over Overlay
     gameOverScreen: document.getElementById("gameOverScreen"),
     finalScore: document.getElementById("finalScore"),
@@ -124,6 +138,7 @@
     ui.instructionsScreen.classList.toggle("hidden", activeModal !== "instructions");
     ui.settingsScreen.classList.toggle("hidden", activeModal !== "settings");
     ui.pauseScreen.classList.toggle("hidden", mode !== DQ.MODES.PAUSED || activeModal !== null);
+    ui.levelCompleteScreen.classList.toggle("hidden", mode !== DQ.MODES.LEVEL_COMPLETE);
     ui.gameOverScreen.classList.toggle("hidden", mode !== DQ.MODES.GAME_OVER);
     ui.hud.classList.toggle("hidden", mode === DQ.MODES.TITLE);
     ui.touchControls.classList.toggle("hidden", mode !== DQ.MODES.PLAYING || activeModal !== null);
@@ -132,6 +147,8 @@
     ui.settingsBestValue.textContent = state.bestScore;
     ui.finalScore.textContent = state.score;
     ui.finalBest.textContent = state.bestScore;
+    ui.clearScore.textContent = state.score;
+    ui.clearStability.textContent = Math.max(0, Math.round((state.stability / DQ.CONFIG.MAX_STABILITY) * 100)) + "%";
   }
 
   function syncHud() {
@@ -170,6 +187,17 @@
     }
 
     ui.muteBtn.textContent = DQ.Audio.isEnabled() ? "SFX ON" : "SFX OFF";
+
+    const step = DQ.Levels && state.level && state.level.active
+      ? DQ.Levels.getCurrentStep(state.level)
+      : null;
+    const showBanner = state.mode === DQ.MODES.PLAYING && Boolean(step) && activeModal === null;
+    ui.levelBanner.classList.toggle("hidden", !showBanner);
+    if (showBanner) {
+      ui.levelStepTitle.textContent = step.title;
+      ui.levelStepCount.textContent = state.level.progress + " / " + step.target;
+      ui.levelStepDesc.textContent = step.desc;
+    }
   }
 
   function openModal(modalName) {
@@ -190,12 +218,32 @@
     syncOverlays();
   }
 
-  function startGame() {
+  function startGame(opts) {
     DQ.Audio.unlock();
     DQ.Audio.click();
     activeModal = null;
     clearResetConfirm();
-    state = DQ.createInitialState(state.bestScore);
+    state = DQ.createInitialState(state.bestScore, opts);
+    state.mode = DQ.MODES.PLAYING;
+    DQ.Input.clearActions();
+    syncOverlays();
+    syncHud();
+  }
+
+  function skipToEndless() {
+    DQ.Audio.click();
+    if (DQ.Levels) {
+      state.level = DQ.Levels.createEndlessMode();
+    }
+    syncOverlays();
+    syncHud();
+  }
+
+  function continueEndless() {
+    DQ.Audio.click();
+    if (DQ.Levels) {
+      state.level = DQ.Levels.createEndlessMode();
+    }
     state.mode = DQ.MODES.PLAYING;
     DQ.Input.clearActions();
     syncOverlays();
@@ -300,7 +348,7 @@
   }
 
   // Bind Home Screen buttons
-  ui.startBtn.addEventListener("click", startGame);
+  ui.startBtn.addEventListener("click", () => startGame());
   ui.instructionsBtn.addEventListener("click", () => openModal("instructions"));
   ui.settingsBtn.addEventListener("click", () => openModal("settings"));
 
@@ -350,12 +398,16 @@
   });
   ui.resetBestBtn.addEventListener("click", handleResetBest);
 
-  // Bind HUD, Pause & Game Over controls
+  // Bind HUD, Pause, Level Complete & Game Over controls
+  ui.skipGuideBtn.addEventListener("click", skipToEndless);
+  ui.continueEndlessBtn.addEventListener("click", continueEndless);
+  ui.replayGuideBtn.addEventListener("click", () => startGame());
+  ui.clearMenuBtn.addEventListener("click", returnToMenu);
   ui.resumeBtn.addEventListener("click", togglePause);
   ui.pauseSettingsBtn.addEventListener("click", () => openModal("settings"));
-  ui.restartBtn.addEventListener("click", startGame);
+  ui.restartBtn.addEventListener("click", () => startGame());
   ui.menuBtn.addEventListener("click", returnToMenu);
-  ui.retryBtn.addEventListener("click", startGame);
+  ui.retryBtn.addEventListener("click", () => startGame());
   ui.overMenuBtn.addEventListener("click", returnToMenu);
   ui.pauseBtn.addEventListener("click", togglePause);
   ui.muteBtn.addEventListener("click", toggleAudio);
