@@ -88,6 +88,9 @@ DQ.createInitialState = function createInitialState(bestScore) {
     // Central Flywheel-Coil Quadrupole system
     flywheel: DQ.Flywheel ? DQ.Flywheel.create() : null,
 
+    // Pressurized winding conduit tube with drifting 3D icosahedrons
+    windingTube: DQ.WindingTube ? DQ.WindingTube.create() : null,
+
     // Spawner & active entities
     spawnTimer: 0.6,
     orbs: [],

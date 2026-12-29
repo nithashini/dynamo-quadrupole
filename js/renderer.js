@@ -387,9 +387,15 @@ DQ.Renderer = (function createRenderer() {
       DQ.Environment.drawTurbineWell(ctx, state);
       DQ.Environment.drawPlatforms(ctx);
       DQ.Environment.drawMachinery(ctx, state);
+      if (DQ.WindingTube && state.windingTube) {
+        DQ.WindingTube.draw(ctx, state.windingTube);
+      }
       DQ.Environment.drawObstacles(ctx, state);
     } else {
       drawArenaBoundary(ctx);
+      if (DQ.WindingTube && state.windingTube) {
+        DQ.WindingTube.draw(ctx, state.windingTube);
+      }
     }
 
     // 4. Flywheel-coil quadrupole overlays, core, VOLT-4 player, orbs & coils
@@ -403,6 +409,9 @@ DQ.Renderer = (function createRenderer() {
       DQ.Player.draw(ctx, state.player, state);
     }
     drawOrbs(ctx, state.orbs);
+    if (DQ.WindingTube && state.windingTube && typeof DQ.WindingTube.drawGuidedOverlay === "function") {
+      DQ.WindingTube.drawGuidedOverlay(ctx, state.windingTube);
+    }
     if (DQ.Poles) {
       DQ.Poles.drawAll(ctx, poles, state);
     } else {

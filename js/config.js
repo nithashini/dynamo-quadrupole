@@ -68,6 +68,20 @@ DQ.CONFIG = Object.freeze({
     FLUX_PULSE_RADIUS: 295     // world radius of high-RPM Flip Flux Pulse
   },
 
+  // Four-pole magnetic guiding for drifting icos/icons
+  ICO_GUIDE: {
+    CAPTURE_RANGE: 138,   // pole distance to pull an ico free from the winding tube
+    FORCE_RANGE: 205,     // distance over which each of P1-P4 pushes/pulls guided icos
+    ATTRACT_FORCE: 340,   // pull acceleration toward matching pole
+    REPEL_FORCE: 290,     // push acceleration away from mismatched pole
+    CORE_PULL: 95,        // gentle central gravity so guided icons can be curved into Core
+    DAMPING: 1.85,        // smooth fluid drag in the turbine chamber
+    MAX_SPEED: 290,
+    POLE_SCORE: 75,
+    CORE_SCORE: 200,
+    GOLD_MULTIPLIER: 2
+  },
+
   // Visual palette (Hydroelectric Turbine & Dynamo Quadrupole)
   COLORS: {
     bg: "#071019",

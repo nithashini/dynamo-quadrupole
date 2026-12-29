@@ -190,6 +190,9 @@ DQ.Engine = (function createEngine() {
     if (DQ.Flywheel && state.flywheel) {
       DQ.Flywheel.update(state.flywheel, state, dt);
     }
+    if (DQ.WindingTube && state.windingTube) {
+      DQ.WindingTube.update(state.windingTube, state, getPoles(state), dt);
+    }
     emitTunnelMist(state, dt);
     updateEffects(state, dt);
   }
@@ -261,6 +264,76 @@ DQ.Engine = (function createEngine() {
     }
 
     const poles = getPoles(state);
+
+    // 3b. Advance drifting 3D icosahedrons through the winding tube & handle 4-pole steering events.
+    if (DQ.WindingTube && state.windingTube) {
+      const guideCfg = cfg.ICO_GUIDE || { POLE_SCORE: 75, CORE_SCORE: 200, GOLD_MULTIPLIER: 2 };
+      const icoEvents = DQ.WindingTube.update(state.windingTube, state, poles, dt);
+      for (let h = 0; h < icoEvents.length; h += 1) {
+        const ev = icoEvents[h];
+        const isGold = ev.kind === "gold";
+        const mult = isGold ? guideCfg.GOLD_MULTIPLIER : 1;
+
+        if (ev.type === "release") {
+          addParticles(state, ev.x, ev.y, ev.color, 8, 45, 130);
+          addFloatingText(state, ev.x, ev.y - 16, "CAPTURED", ev.color);
+          DQ.Audio.deflect();
+        } else if (ev.type === "bounce") {
+          addParticles(state, ev.x, ev.y, cfg.COLORS.hazard, 7, 45, 140);
+          DQ.Audio.deflect();
+        } else if (ev.type === "repel") {
+          addParticles(state, ev.x, ev.y, cfg.COLORS.danger, 9, 60, 175);
+          if (DQ.Flywheel && state.flywheel) {
+            DQ.Flywheel.addRpm(state.flywheel, -4);
+          }
+          DQ.Audio.deflect();
+        } else if (ev.type === "core") {
+          const scoreBase = guideCfg.CORE_SCORE * mult;
+          awardScore(
+            state,
+            scoreBase,
+            cfg.CENTER_X,
+            cfg.CENTER_Y - 40,
+            cfg.COLORS.gold,
+            isGold ? 14 : 9,
+            isGold ? "GOLD GUIDE!" : "CORE GUIDE!"
+          );
+          addParticles(state, ev.x, ev.y, cfg.COLORS.gold, 22, 85, 250);
+          state.corePulse = 1;
+          if (DQ.Flywheel && state.flywheel) {
+            DQ.Flywheel.onCoreSurge(state.flywheel);
+          }
+          if (DQ.Player && state.player) {
+            DQ.Player.triggerCharge(state.player, ev.x, ev.y, cfg.COLORS.gold);
+          }
+          DQ.Audio.score(state.combo + 2);
+        } else if (ev.type === "pole") {
+          const scoreBase = guideCfg.POLE_SCORE * mult;
+          awardScore(
+            state,
+            scoreBase,
+            ev.x,
+            ev.y - 14,
+            ev.color,
+            isGold ? 8 : 3,
+            isGold ? "ICO SURGE!" : undefined
+          );
+          addParticles(state, ev.x, ev.y, ev.color, isGold ? 18 : 11, 60, 200);
+          if (DQ.Flywheel && state.flywheel) {
+            DQ.Flywheel.addRpm(state.flywheel, isGold ? 14 : 7);
+            const coil = state.flywheel.coils[ev.poleIndex];
+            if (coil) {
+              coil.charge = Math.min(1, coil.charge + (isGold ? 0.35 : 0.18));
+              coil.flash = 1;
+            }
+          }
+          if (DQ.Player && state.player) {
+            DQ.Player.triggerCharge(state.player, ev.x, ev.y, ev.color);
+          }
+          DQ.Audio.score(state.combo + (isGold ? 2 : 0));
+        }
+      }
+    }
 
     // 4. Update orbs, magnetic field forces, and collisions.
     for (let i = state.orbs.length - 1; i >= 0; i -= 1) {
