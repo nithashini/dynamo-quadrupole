@@ -10,6 +10,39 @@ DQ.MODES = Object.freeze({
   GAME_OVER: "game_over"
 });
 
+DQ.DEFAULT_SETTINGS = Object.freeze({
+  soundEnabled: true,
+  screenShake: true,
+  controlMode: "both", // "both" | "keyboard"
+  rotateSensitivity: 1.0
+});
+
+DQ.loadSettings = function loadSettings() {
+  const defaults = DQ.DEFAULT_SETTINGS;
+  try {
+    const raw = localStorage.getItem(DQ.CONFIG.SETTINGS_KEY);
+    if (!raw) return { ...defaults };
+    const parsed = JSON.parse(raw);
+    const sens = Number(parsed.rotateSensitivity);
+    return {
+      soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : defaults.soundEnabled,
+      screenShake: typeof parsed.screenShake === "boolean" ? parsed.screenShake : defaults.screenShake,
+      controlMode: parsed.controlMode === "keyboard" ? "keyboard" : "both",
+      rotateSensitivity: Number.isFinite(sens) ? Math.min(1.6, Math.max(0.6, sens)) : defaults.rotateSensitivity
+    };
+  } catch {
+    return { ...defaults };
+  }
+};
+
+DQ.saveSettings = function saveSettings(settings) {
+  try {
+    localStorage.setItem(DQ.CONFIG.SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage errors (e.g. private browsing restrictions).
+  }
+};
+
 DQ.loadBestScore = function loadBestScore() {
   try {
     const raw = localStorage.getItem(DQ.CONFIG.STORAGE_KEY);

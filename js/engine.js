@@ -65,6 +65,7 @@ DQ.Engine = (function createEngine() {
   }
 
   function triggerShake(state, power, duration) {
+    if (DQ.settings && !DQ.settings.screenShake) return;
     state.shakePower = Math.max(state.shakePower, power);
     state.shakeTime = Math.max(state.shakeTime, duration);
   }
@@ -163,14 +164,15 @@ DQ.Engine = (function createEngine() {
     state.flipCooldown = Math.max(0, state.flipCooldown - dt);
 
     // 1. Rotate quadrupole ring (keyboard overrides pointer aim cleanly).
+    const sensitivity = DQ.settings ? DQ.settings.rotateSensitivity : 1;
     const axis = input.getRotateAxis();
     if (axis !== 0) {
-      state.ringAngle += axis * cfg.ROTATE_SPEED * dt;
+      state.ringAngle += axis * cfg.ROTATE_SPEED * sensitivity * dt;
     } else {
       const pointerAngle = input.getPointerTargetAngle();
       if (pointerAngle !== null) {
         const diff = normalizeAngle(pointerAngle - state.ringAngle);
-        state.ringAngle += diff * Math.min(1, dt * 11);
+        state.ringAngle += diff * Math.min(1, dt * 11 * sensitivity);
       }
     }
 

@@ -56,5 +56,6 @@ DQ.CONFIG = Object.freeze({
     ok: "#34d399"
   },
 
-  STORAGE_KEY: "dynamo_quadrupole_best_score"
+  STORAGE_KEY: "dynamo_quadrupole_best_score",
+  SETTINGS_KEY: "dynamo_quadrupole_settings"
 });

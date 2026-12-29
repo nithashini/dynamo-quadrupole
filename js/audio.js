@@ -46,6 +46,10 @@ DQ.Audio = (function createAudio() {
     isEnabled() {
       return enabled;
     },
+    setEnabled(value) {
+      enabled = Boolean(value);
+      return enabled;
+    },
     toggle() {
       enabled = !enabled;
       return enabled;

@@ -11,10 +11,11 @@ DQ.Input = (function createInput() {
   let muteQueued = false;
   let pointerAngle = null;
   let usePointerAim = false;
+  let pointerAimAllowed = true;
   let boundCanvas = null;
 
   function updatePointerAngle(event) {
-    if (!boundCanvas) return;
+    if (!boundCanvas || !pointerAimAllowed) return;
     const rect = boundCanvas.getBoundingClientRect();
     const scaleX = DQ.CONFIG.WORLD_WIDTH / rect.width;
     const scaleY = DQ.CONFIG.WORLD_HEIGHT / rect.height;
@@ -84,7 +85,15 @@ DQ.Input = (function createInput() {
     },
 
     getPointerTargetAngle() {
-      return usePointerAim ? pointerAngle : null;
+      return pointerAimAllowed && usePointerAim ? pointerAngle : null;
+    },
+
+    setPointerAimAllowed(allowed) {
+      pointerAimAllowed = Boolean(allowed);
+      if (!pointerAimAllowed) {
+        usePointerAim = false;
+        pointerAngle = null;
+      }
     },
 
     consumeFlip() {
