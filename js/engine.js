@@ -178,9 +178,14 @@ DQ.Engine = (function createEngine() {
   }
 
   function updateIdle(state, dt) {
-    // Gentle background ring rotation and tunnel mist on title/menu screen.
+    // Gentle background ring rotation, VOLT-4 patrol, and tunnel mist on title screen.
     state.ambientPhase += dt;
-    state.ringAngle += dt * 0.32;
+    if (DQ.Player && state.player) {
+      DQ.Player.update(state.player, state, dt, null);
+      state.ringAngle = state.player.angle;
+    } else {
+      state.ringAngle += dt * 0.32;
+    }
     emitTunnelMist(state, dt);
     updateEffects(state, dt);
   }
@@ -190,16 +195,21 @@ DQ.Engine = (function createEngine() {
     state.ambientPhase += dt;
     state.flipCooldown = Math.max(0, state.flipCooldown - dt);
 
-    // 1. Rotate quadrupole ring (keyboard overrides pointer aim cleanly).
-    const sensitivity = DQ.settings ? DQ.settings.rotateSensitivity : 1;
-    const axis = input.getRotateAxis();
-    if (axis !== 0) {
-      state.ringAngle += axis * cfg.ROTATE_SPEED * sensitivity * dt;
+    // 1. Smoothly move VOLT-4 and sync quadrupole ring rotation to its angle.
+    if (DQ.Player && state.player) {
+      DQ.Player.update(state.player, state, dt, input);
+      state.ringAngle = state.player.angle;
     } else {
-      const pointerAngle = input.getPointerTargetAngle();
-      if (pointerAngle !== null) {
-        const diff = normalizeAngle(pointerAngle - state.ringAngle);
-        state.ringAngle += diff * Math.min(1, dt * 11 * sensitivity);
+      const sensitivity = DQ.settings ? DQ.settings.rotateSensitivity : 1;
+      const axis = input.getRotateAxis();
+      if (axis !== 0) {
+        state.ringAngle += axis * cfg.ROTATE_SPEED * sensitivity * dt;
+      } else {
+        const pointerAngle = input.getPointerTargetAngle();
+        if (pointerAngle !== null) {
+          const diff = normalizeAngle(pointerAngle - state.ringAngle);
+          state.ringAngle += diff * Math.min(1, dt * 11 * sensitivity);
+        }
       }
     }
 
@@ -208,6 +218,9 @@ DQ.Engine = (function createEngine() {
       state.polaritySign *= -1;
       state.flipCooldown = cfg.FLIP_COOLDOWN;
       state.flipFlash = 1;
+      if (DQ.Player && state.player) {
+        DQ.Player.triggerFlip(state.player);
+      }
       DQ.Audio.flip(state.polaritySign);
     }
 
@@ -282,10 +295,16 @@ DQ.Engine = (function createEngine() {
             awardScore(state, cfg.POLE_MATCH_SCORE, pole.x, pole.y - 16, orbColor, cfg.STABILITY_HEAL);
             addParticles(state, orb.x, orb.y, orbColor, 14, 55, 190);
             state.corePulse = Math.max(state.corePulse, 0.55);
+            if (DQ.Player && state.player) {
+              DQ.Player.triggerCharge(state.player, pole.x, pole.y, orbColor);
+            }
             DQ.Audio.score(state.combo);
           } else {
             damageCore(state, cfg.MISMATCH_DAMAGE, pole.x, pole.y - 16);
             addParticles(state, orb.x, orb.y, cfg.COLORS.danger, 18, 80, 230);
+            if (DQ.Player && state.player) {
+              DQ.Player.triggerHurt(state.player);
+            }
           }
           state.orbs.splice(i, 1);
           consumed = true;
@@ -300,6 +319,9 @@ DQ.Engine = (function createEngine() {
         awardScore(state, cfg.CORE_MATCH_SCORE, cfg.CENTER_X, cfg.CENTER_Y - 26, cfg.COLORS.gold, cfg.STABILITY_HEAL * 1.25);
         addParticles(state, orb.x, orb.y, cfg.COLORS.gold, 18, 70, 220);
         state.corePulse = 1;
+        if (DQ.Player && state.player) {
+          DQ.Player.triggerCharge(state.player, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.gold);
+        }
         DQ.Audio.score(state.combo + 1);
         state.orbs.splice(i, 1);
         continue;
@@ -317,6 +339,10 @@ DQ.Engine = (function createEngine() {
     // 5. Check Game Over condition.
     if (state.stability <= 0) {
       state.mode = DQ.MODES.GAME_OVER;
+      if (DQ.Player && state.player) {
+        DQ.Player.triggerHurt(state.player);
+        state.player.expression = "overload";
+      }
       addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.danger, 36, 90, 320);
       triggerShake(state, 14, 0.45);
       DQ.Audio.gameOver();

@@ -236,6 +236,9 @@
     } else if (state.mode === DQ.MODES.TITLE) {
       DQ.Engine.updateIdle(state, dt);
     } else {
+      if (state.mode === DQ.MODES.GAME_OVER && DQ.Player && state.player) {
+        DQ.Player.update(state.player, state, dt, null);
+      }
       DQ.Engine.updateEffects(state, dt);
     }
 

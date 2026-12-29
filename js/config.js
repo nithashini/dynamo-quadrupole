@@ -21,6 +21,13 @@ DQ.CONFIG = Object.freeze({
   ROTATE_SPEED: 2.9, // radians / sec with keyboard
   FLIP_COOLDOWN: 0.14,
 
+  // Main player character (VOLT-4 magnetic containment rig)
+  PLAYER_ORBIT_RADIUS: 138,
+  PLAYER_ACCEL: 19.0,       // angular acceleration (rad/s^2)
+  PLAYER_DAMPING: 7.5,      // smooth stopping friction
+  PLAYER_POINTER_STIFFNESS: 12.5,
+  PLAYER_TRAIL_LENGTH: 14,
+
   // Magnetic orb physics
   ORB_RADIUS: 13,
   BASE_SPAWN_INTERVAL: 1.45,

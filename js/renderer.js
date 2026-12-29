@@ -392,10 +392,13 @@ DQ.Renderer = (function createRenderer() {
       drawArenaBoundary(ctx);
     }
 
-    // 4. Dynamo quadrupole gameplay entities
+    // 4. Dynamo quadrupole gameplay entities & VOLT-4 player character
     drawFieldArcs(ctx, poles, state);
     drawRing(ctx, poles, state);
     drawCore(ctx, state);
+    if (DQ.Player && state.player) {
+      DQ.Player.draw(ctx, state.player, state);
+    }
     drawOrbs(ctx, state.orbs);
     drawPoles(ctx, poles, state);
     drawParticles(ctx, state.particles);

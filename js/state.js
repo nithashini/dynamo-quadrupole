@@ -77,6 +77,9 @@ DQ.createInitialState = function createInitialState(bestScore) {
     flipCooldown: 0,
     flipFlash: 0,
 
+    // Main player character (VOLT-4 magnetic containment rig)
+    player: DQ.Player ? DQ.Player.create(-Math.PI / 4) : null,
+
     // Spawner & active entities
     spawnTimer: 0.6,
     orbs: [],
