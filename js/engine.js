@@ -97,7 +97,8 @@ DQ.Engine = (function createEngine() {
     if (!DQ.Levels || !state.level || !state.level.active) return;
     const res = DQ.Levels.recordEvent(state, eventType);
     if (res.stepCompleted && !res.levelCompleted) {
-      addFloatingText(state, cfg.CENTER_X, cfg.CENTER_Y - 82, "STEP CLEAR!", cfg.COLORS.gold);
+      DQ.Levels.saveCheckpoint(state);
+      addFloatingText(state, cfg.CENTER_X, cfg.CENTER_Y - 82, "CHECKPOINT SAVED!", cfg.COLORS.gold);
       addParticles(state, cfg.CENTER_X, cfg.CENTER_Y, cfg.COLORS.gold, 22, 80, 230);
       DQ.Audio.score(state.combo + 3);
     } else if (res.levelCompleted) {

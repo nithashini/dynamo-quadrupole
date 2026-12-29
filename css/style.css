@@ -291,6 +291,36 @@ body {
   color: #dbeafe;
 }
 
+.checkpoint-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.cp-dot {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.cp-dot.active {
+  color: var(--north);
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.cp-dot.done {
+  color: #06101d;
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
 .skip-btn {
   padding: 6px 10px;
   border-radius: 8px;

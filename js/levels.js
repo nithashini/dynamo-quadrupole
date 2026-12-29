@@ -11,19 +11,25 @@ DQ.Levels = (function createLevelsModule() {
   const STEPS = Object.freeze([
     {
       id: "match",
-      title: "STEP 1 / 3 \u00b7 ROTATE & MATCH",
+      checkpoint: 1,
+      checkpointName: "CP-1 \u00b7 INTAKE",
+      title: "OBJECTIVE 1 / 3 \u00b7 ROTATE & MATCH",
       desc: "Rotate with A/D (or drag) to catch 2 orbs on matching poles.",
       target: 2
     },
     {
       id: "flip",
-      title: "STEP 2 / 3 \u00b7 FLIP POLARITY",
+      checkpoint: 2,
+      checkpointName: "CP-2 \u00b7 POLARITY",
+      title: "OBJECTIVE 2 / 3 \u00b7 FLIP POLARITY",
       desc: "Press SPACE / Q / E or tap FLIP twice to swap N \u2194 S polarity.",
       target: 2
     },
     {
       id: "guide",
-      title: "STEP 3 / 3 \u00b7 GUIDE ICON TO CORE",
+      checkpoint: 3,
+      checkpointName: "CP-3 \u00b7 CORE GUIDE",
+      title: "OBJECTIVE 3 / 3 \u00b7 GUIDE ICON TO CORE",
       desc: "Pull a drifting 3D icon from the tube and steer it into the Core.",
       target: 1
     }
@@ -39,6 +45,8 @@ DQ.Levels = (function createLevelsModule() {
       name: "SECTOR 01 \u00b7 INTAKE CALIBRATION",
       stepIndex: 0,
       progress: 0,
+      checkpointIndex: 0,
+      checkpointSnapshot: { score: 0, stability: cfg.MAX_STABILITY, rpm: 18 },
       completed: false,
       stepFlash: 0,
       spawnCooldown: 0.9,
@@ -87,6 +95,7 @@ DQ.Levels = (function createLevelsModule() {
     level.stepFlash = 1;
     level.progress = 0;
     level.stepIndex += 1;
+    level.checkpointIndex = Math.max(level.checkpointIndex, level.stepIndex);
 
     if (level.stepIndex >= STEPS.length) {
       level.completed = true;
@@ -95,6 +104,35 @@ DQ.Levels = (function createLevelsModule() {
     }
 
     return { stepCompleted: true, levelCompleted: false };
+  }
+
+  function saveCheckpoint(state) {
+    const level = state.level;
+    if (!level || !level.active) return;
+    level.checkpointSnapshot = {
+      score: state.score,
+      stability: Math.max(55, state.stability),
+      rpm: state.flywheel ? state.flywheel.rpm : 18
+    };
+  }
+
+  function restoreCheckpoint(state) {
+    const level = state.level;
+    if (!level || !level.checkpointSnapshot) return false;
+    const snap = level.checkpointSnapshot;
+    state.score = snap.score;
+    state.stability = snap.stability;
+    state.combo = 1;
+    state.orbs = [];
+    if (state.flywheel) {
+      state.flywheel.rpm = snap.rpm;
+      state.flywheel.tier = DQ.Flywheel.getTierForRpm(snap.rpm);
+    }
+    level.progress = 0;
+    level.stepIndex = Math.min(level.checkpointIndex, STEPS.length - 1);
+    level.goldenIcoSpawned = false;
+    state.mode = DQ.MODES.PLAYING;
+    return true;
   }
 
   function recordEvent(state, eventType) {
@@ -210,6 +248,8 @@ DQ.Levels = (function createLevelsModule() {
     createEndlessMode,
     getCurrentStep,
     isObstacleActive,
+    saveCheckpoint,
+    restoreCheckpoint,
     recordEvent,
     update,
     drawGuideCues

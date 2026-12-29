@@ -62,14 +62,19 @@
         </div>
       </header>
 
-      <!-- Guided Level 1 Objective Banner -->
+      <!-- Guided Level 1 Objective & Checkpoint Banner -->
       <aside id="levelBanner" class="level-banner hidden" aria-live="polite">
         <div class="level-banner-body">
           <div class="level-banner-top">
-            <span id="levelStepTitle" class="level-step-title">STEP 1 / 3 &middot; ROTATE &amp; MATCH</span>
+            <span id="levelStepTitle" class="level-step-title">OBJECTIVE 1 / 3 &middot; ROTATE &amp; MATCH</span>
             <span id="levelStepCount" class="level-step-count">0 / 2</span>
           </div>
           <p id="levelStepDesc" class="level-step-desc">Rotate with A/D (or drag) to catch 2 orbs on matching poles.</p>
+          <div class="checkpoint-strip" aria-label="Level 1 checkpoints">
+            <span id="cpDot0" class="cp-dot active">CP-1</span>
+            <span id="cpDot1" class="cp-dot">CP-2</span>
+            <span id="cpDot2" class="cp-dot">CP-3</span>
+          </div>
         </div>
         <button id="skipGuideBtn" class="skip-btn" type="button" title="Skip to full turbine mode">SKIP</button>
       </aside>
@@ -386,7 +391,8 @@
           </div>
 
           <div class="btn-stack">
-            <button id="retryBtn" class="btn btn-primary" type="button">PLAY AGAIN</button>
+            <button id="retryCheckpointBtn" class="btn btn-primary hidden" type="button">RETRY CHECKPOINT</button>
+            <button id="retryBtn" class="btn btn-secondary" type="button">PLAY AGAIN</button>
             <button id="overMenuBtn" class="btn btn-ghost" type="button">MAIN MENU</button>
           </div>
         </div>

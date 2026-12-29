@@ -72,6 +72,11 @@
     levelStepTitle: document.getElementById("levelStepTitle"),
     levelStepCount: document.getElementById("levelStepCount"),
     levelStepDesc: document.getElementById("levelStepDesc"),
+    cpDots: [
+      document.getElementById("cpDot0"),
+      document.getElementById("cpDot1"),
+      document.getElementById("cpDot2")
+    ],
     skipGuideBtn: document.getElementById("skipGuideBtn"),
 
     levelCompleteScreen: document.getElementById("levelCompleteScreen"),
@@ -85,6 +90,7 @@
     gameOverScreen: document.getElementById("gameOverScreen"),
     finalScore: document.getElementById("finalScore"),
     finalBest: document.getElementById("finalBest"),
+    retryCheckpointBtn: document.getElementById("retryCheckpointBtn"),
     retryBtn: document.getElementById("retryBtn"),
     overMenuBtn: document.getElementById("overMenuBtn")
   };
@@ -149,6 +155,8 @@
     ui.finalBest.textContent = state.bestScore;
     ui.clearScore.textContent = state.score;
     ui.clearStability.textContent = Math.max(0, Math.round((state.stability / DQ.CONFIG.MAX_STABILITY) * 100)) + "%";
+    const canRetryCheckpoint = Boolean(state.level && state.level.active && state.level.checkpointIndex > 0);
+    ui.retryCheckpointBtn.classList.toggle("hidden", !canRetryCheckpoint);
   }
 
   function syncHud() {
@@ -197,6 +205,12 @@
       ui.levelStepTitle.textContent = step.title;
       ui.levelStepCount.textContent = state.level.progress + " / " + step.target;
       ui.levelStepDesc.textContent = step.desc;
+      for (let i = 0; i < ui.cpDots.length; i += 1) {
+        const dot = ui.cpDots[i];
+        if (!dot) continue;
+        dot.classList.toggle("done", i < state.level.stepIndex);
+        dot.classList.toggle("active", i === state.level.stepIndex);
+      }
     }
   }
 
@@ -347,6 +361,17 @@
     requestAnimationFrame(frame);
   }
 
+  function retryFromCheckpoint() {
+    DQ.Audio.click();
+    if (DQ.Levels && DQ.Levels.restoreCheckpoint(state)) {
+      DQ.Input.clearActions();
+      syncOverlays();
+      syncHud();
+    } else {
+      startGame();
+    }
+  }
+
   // Bind Home Screen buttons
   ui.startBtn.addEventListener("click", () => startGame());
   ui.instructionsBtn.addEventListener("click", () => openModal("instructions"));
@@ -407,6 +432,7 @@
   ui.pauseSettingsBtn.addEventListener("click", () => openModal("settings"));
   ui.restartBtn.addEventListener("click", () => startGame());
   ui.menuBtn.addEventListener("click", returnToMenu);
+  ui.retryCheckpointBtn.addEventListener("click", retryFromCheckpoint);
   ui.retryBtn.addEventListener("click", () => startGame());
   ui.overMenuBtn.addEventListener("click", returnToMenu);
   ui.pauseBtn.addEventListener("click", togglePause);
