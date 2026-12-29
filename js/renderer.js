@@ -387,6 +387,9 @@ DQ.Renderer = (function createRenderer() {
       DQ.Environment.drawTurbineWell(ctx, state);
       DQ.Environment.drawPlatforms(ctx);
       DQ.Environment.drawMachinery(ctx, state);
+      if (typeof DQ.Environment.drawHydroNodes === "function") {
+        DQ.Environment.drawHydroNodes(ctx, state);
+      }
       if (DQ.WindingTube && state.windingTube) {
         DQ.WindingTube.draw(ctx, state.windingTube);
       }

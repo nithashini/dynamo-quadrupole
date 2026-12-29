@@ -49,6 +49,18 @@ DQ.Environment = (function createEnvironment() {
     { x: 724, y: 598, phase: 4.8 }
   ]);
 
+  // Multi-node hydroelectric power distribution nodes around the turbine collar
+  const HYDRO_NODES = Object.freeze([
+    { id: "N-01", x: 224, y: 214, r: 20, label: "NODE NW", phase: 0.0 },
+    { id: "N-02", x: 676, y: 214, r: 20, label: "NODE NE", phase: 1.5 },
+    { id: "N-03", x: 224, y: 516, r: 20, label: "NODE SW", phase: 3.0 },
+    { id: "N-04", x: 676, y: 516, r: 20, label: "NODE SE", phase: 4.5 }
+  ]);
+
+  const NODE_LINKS = Object.freeze([
+    [0, 1], [1, 3], [3, 2], [2, 0]
+  ]);
+
   // Interactive deflector obstacles placed cleanly outside the rotating quadrupole ring
   // Ring radius = 245, pole radius = 30 -> safe outer edge = 275.
   // Pylons sit at radius ~308 on diagonals so poles rotate freely inside.
@@ -647,6 +659,103 @@ DQ.Environment = (function createEnvironment() {
   }
 
   /**
+   * Draws the multi-node hydroelectric power grid: interconnected nodes,
+   * animated busbar energy pulses, micro-impellers, and live load rings.
+   */
+  function drawHydroNodes(ctx, state) {
+    const t = state.ambientPhase;
+    const fw = state.flywheel;
+    const rpmNorm = DQ.Flywheel && fw ? DQ.Flywheel.getNormalizedRpm(fw) : 0.3;
+    const linkColor = state.polaritySign > 0 ? cfg.COLORS.north : cfg.COLORS.south;
+
+    ctx.save();
+
+    // 1. Inter-node high-voltage busbars with traveling energy packets
+    for (let i = 0; i < NODE_LINKS.length; i += 1) {
+      const [ia, ib] = NODE_LINKS[i];
+      const a = HYDRO_NODES[ia];
+      const b = HYDRO_NODES[ib];
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Traveling energy packet along each busbar
+      const frac = (t * (0.35 + rpmNorm * 0.7) + i * 0.25) % 1;
+      const px = a.x + (b.x - a.x) * frac;
+      const py = a.y + (b.y - a.y) * frac;
+      ctx.fillStyle = linkColor;
+      ctx.shadowColor = linkColor;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // 2. Render each hydroelectric node housing
+    for (let i = 0; i < HYDRO_NODES.length; i += 1) {
+      const n = HYDRO_NODES[i];
+      const coil = fw && fw.coils ? fw.coils[i] : null;
+      const load = coil ? Math.max(0.18, coil.charge) : (0.25 + 0.25 * Math.sin(t * 2 + n.phase));
+
+      ctx.save();
+      ctx.translate(n.x, n.y);
+
+      // Node base housing
+      ctx.fillStyle = "#101b28";
+      ctx.strokeStyle = "#4c6680";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, n.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Live load arc
+      ctx.strokeStyle = load >= 0.45 ? cfg.COLORS.gold : linkColor;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(0, 0, n.r - 4, -Math.PI / 2, -Math.PI / 2 + load * Math.PI * 2);
+      ctx.stroke();
+
+      // Spinning micro-impeller inside node
+      ctx.save();
+      ctx.rotate(t * (2.2 + rpmNorm * 4.5) * (i % 2 === 0 ? 1 : -1));
+      ctx.strokeStyle = "#8aa6c1";
+      ctx.lineWidth = 1.8;
+      for (let b = 0; b < 3; b += 1) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(n.r - 8, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Center core LED
+      ctx.fillStyle = load >= 0.45 ? cfg.COLORS.gold : linkColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Node ID tag
+      ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+      ctx.font = "800 7.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(n.id, 0, n.r + 9);
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /**
    * Draws interactive industrial deflector pylon obstacles anchored on the outer turbine rim.
    */
   function drawObstacles(ctx, state) {
@@ -749,11 +858,13 @@ DQ.Environment = (function createEnvironment() {
     TUNNELS,
     PLATFORMS,
     OBSTACLES,
+    HYDRO_NODES,
     drawBackdrop,
     drawTunnels,
     drawTurbineWell,
     drawPlatforms,
     drawMachinery,
+    drawHydroNodes,
     drawObstacles,
     resolveObstacleCollisions
   };
